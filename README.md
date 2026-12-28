@@ -3,8 +3,9 @@
 Mesa POS es un punto de venta para restaurantes pequeños. Los meseros toman pedidos desde el celular, cocina recibe las comandas en papel y administración ve en tiempo real qué mesas esperan su pedido y cuáles están listas para cobrar.
 
 [Demostración rápida](#demostración-rápida) · [Desarrollo](#desarrollo) · [Pruebas](#pruebas) · [Producción](#producción) · [Impresión en cocina](#impresión-en-cocina) · [Arquitectura](#arquitectura) · [Licencia](#licencia)
-<img width="1280" height="890" alt="salon" src="https://github.com/user-attachments/assets/f9055ac3-3dbb-496a-960d-2de7af32cb9f" />
-<img width="1280" height="890" alt="mesero" src="https://github.com/user-attachments/assets/d7731842-914e-40cc-a8a3-920c0260ee7e" />
+
+<img width="1280" height="890" alt="mesero" src="https://github.com/user-attachments/assets/5f3189c3-2b8f-44c4-9b3f-4cfd6c653e1a" />
+<img width="1280" height="890" alt="salon" src="https://github.com/user-attachments/assets/4c7c5375-856c-4fb2-9cff-37461b6051f8" />
 
 ## Demostración rápida
 
