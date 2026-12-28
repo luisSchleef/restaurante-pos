@@ -38,21 +38,23 @@ type ComposeConfig = {
 
 function resolverComposeConfig(opciones: {
   archivo: "compose.yml" | "compose.demo.yml";
+  complemento?: "compose.demo.build.yml";
   envFileContenido?: string;
   envExtra?: Record<string, string>;
   perfiles?: string[];
 }): ComposeConfig {
   const dir = mkdtempSync(path.join(os.tmpdir(), "mesa-pos-compose-test-"));
   try {
-    copyFileSync(
-      path.join(RAIZ_REPO, opciones.archivo),
-      path.join(dir, opciones.archivo),
-    );
+    const args = ["docker", "compose"];
+    for (const archivo of [opciones.archivo, opciones.complemento]) {
+      if (!archivo) continue;
+      copyFileSync(path.join(RAIZ_REPO, archivo), path.join(dir, archivo));
+      args.push("-f", archivo);
+    }
     if (opciones.envFileContenido !== undefined) {
       writeFileSync(path.join(dir, ".env"), opciones.envFileContenido, "utf8");
     }
 
-    const args = ["docker", "compose", "-f", opciones.archivo];
     for (const perfil of opciones.perfiles ?? []) {
       args.push("--profile", perfil);
     }
@@ -104,8 +106,8 @@ describe("Configuración Docker Compose (demo y producción)", () => {
     expect(Object.keys(db.networks ?? {})).toEqual(["demo"]);
 
     const app = cfg.services["demo-app"]!;
-    expect(app.image).toBe("mesa-pos-demo:local");
-    expect(app.build?.target).toBe("runtime");
+    expect(app.image).toBe("ghcr.io/luisschleef/mesa-pos:latest");
+    expect(app.build).toBeUndefined();
     expect(Object.keys(app.networks ?? {})).toEqual(["demo"]);
     expect(app.ports).toEqual([
       expect.objectContaining({
@@ -126,7 +128,10 @@ describe("Configuración Docker Compose (demo y producción)", () => {
     expect(app.environment?.SEED_IMPRESORA_PAPEL).toBe("80");
 
     const simulador = cfg.services["demo-simulador"]!;
-    expect(simulador.image).toBe("mesa-pos-demo-simulador:local");
+    expect(simulador.image).toBe(
+      "ghcr.io/luisschleef/mesa-pos-simulador:latest",
+    );
+    expect(simulador.build).toBeUndefined();
     expect(Object.keys(simulador.networks ?? {})).toEqual(["demo"]);
     expect(simulador.ports).toEqual([
       expect.objectContaining({
@@ -142,7 +147,6 @@ describe("Configuración Docker Compose (demo y producción)", () => {
     const impresion = cfg.services["demo-impresion"]!;
     expect(impresion.image).toBe(app.image);
     expect(impresion.build).toBeUndefined();
-    expect(impresion.pull_policy).toBe("never");
     expect(impresion.network_mode).toBe("service:demo-simulador");
     expect(impresion.ports ?? []).toEqual([]);
     expect(impresion.environment?.IMPRESORA_SOLO_LOOPBACK).toBe("true");
@@ -150,6 +154,22 @@ describe("Configuración Docker Compose (demo y producción)", () => {
     expect(impresion.environment?.IMPRESORA_PORT).toBeUndefined();
     expect(impresion.environment?.IMPRESORA_PAPEL).toBeUndefined();
     expect(impresion.environment?.API_URL).toBe("http://demo-app:3001");
+  });
+
+  test("la compilación local comparte la imagen de la API sin reemplazar las de GHCR", () => {
+    const { services } = resolverComposeConfig({
+      archivo: "compose.demo.yml",
+      complemento: "compose.demo.build.yml",
+    });
+    expect(services["demo-app"]?.image).toBe("mesa-pos-demo:local");
+    expect(services["demo-app"]?.build?.target).toBe("runtime");
+    expect(services["demo-simulador"]?.image).toBe(
+      "mesa-pos-demo-simulador:local",
+    );
+    expect(services["demo-simulador"]?.build).toBeDefined();
+    expect(services["demo-impresion"]?.image).toBe(services["demo-app"]?.image);
+    expect(services["demo-impresion"]?.build).toBeUndefined();
+    expect(services["demo-impresion"]?.pull_policy).toBe("never");
   });
 
   test("una release usa la misma imagen para la API y el conector en ambos entornos", () => {

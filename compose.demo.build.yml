@@ -1,0 +1,22 @@
+services:
+  demo-app:
+    image: &local-app-image mesa-pos-demo:local
+    build:
+      context: .
+      target: runtime
+
+  demo-simulador:
+    image: mesa-pos-demo-simulador:local
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM oven/bun:1.5.0-alpine
+        WORKDIR /app
+        RUN bun add escpos-printer-emulator@1.0.0
+        USER bun
+        EXPOSE 9180
+        CMD ["bun", "/app/node_modules/escpos-printer-emulator/dist/cli.js", "start", "--http", "0.0.0.0:9180", "--printer", "id=cocina,name=Cocina,host=127.0.0.1,port=9100,paper=80"]
+
+  demo-impresion:
+    image: *local-app-image
+    pull_policy: never

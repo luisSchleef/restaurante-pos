@@ -9,22 +9,10 @@ Mesa POS es un punto de venta para restaurantes pequeños. Los meseros toman ped
 
 ## Demostración rápida
 
-Para probar una [release](https://github.com/luisSchleef/restaurante-pos/releases) con Docker Compose en Linux amd64, abre una carpeta vacía y sustituye `v1.0.0` por la etiqueta publicada. Conserva las variables en la misma terminal para los siguientes comandos.
+En un equipo Linux amd64 con Docker Compose, ejecuta este comando desde una carpeta sin `.env`. Docker descargará la última versión estable desde GHCR.
 
 ```sh
-VERSION=v1.0.0
-curl -fsSLO "https://raw.githubusercontent.com/luisSchleef/restaurante-pos/$VERSION/compose.demo.yml"
-export DEMO_APP_IMAGE="ghcr.io/luisschleef/mesa-pos:$VERSION"
-export DEMO_SIMULADOR_IMAGE="ghcr.io/luisschleef/mesa-pos-simulador:$VERSION"
-docker compose -f compose.demo.yml up --no-build
-```
-
-Para compilar desde el código fuente, incluso antes de la primera release, usa una terminal sin esas variables.
-
-```sh
-git clone https://github.com/luisSchleef/restaurante-pos.git
-cd restaurante-pos
-docker compose -f compose.demo.yml up --build
+curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | docker compose -f - up -d
 ```
 
 El arranque levanta la web compilada con la API, PostgreSQL 16 temporal con migraciones y datos de ejemplo, el conector de impresión y el simulador ESC/POS con visor web.
@@ -48,20 +36,22 @@ El mesero puede anular productos o rondas pendientes de entrega. Si la comanda y
 
 ### Parada y reinicio limpio
 
-**Cada inicio parte limpio.** Tanto PostgreSQL como el historial del visor usan memoria temporal (`tmpfs`). Pulsa `Ctrl+C` para detener los servicios y descartar los datos; el siguiente `docker compose -f compose.demo.yml up` recrea la base de datos y los datos de ejemplo desde cero. Para eliminar también los contenedores detenidos y la red temporal, ejecuta `docker compose -f compose.demo.yml down`.
-
-Los servicios de demostración no usan credenciales ni destinos de producción definidos en `.env`, corren en su propia red lógica (`demo`), no exponen PostgreSQL ni el puerto TCP 9100 y limitan el conector a `127.0.0.1` para impedir impresiones a equipos reales. Si convive en el mismo equipo con un despliegue de producción (que puede definir `COMPOSE_PROJECT_NAME` en `.env` o usar el puerto `8096`), arranca la demostración con un proyecto distinto y un puerto libre para no tocar recursos productivos:
+Para detener la demo y eliminar sus contenedores y su red, ejecuta el siguiente comando desde la misma carpeta.
 
 ```sh
-DEMO_PORT=18096 docker compose -f compose.demo.yml -p mesa-pos-demo up
+curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | docker compose -f - down
 ```
+
+**Al detener la demo se pierden los datos.** PostgreSQL y el historial del visor usan memoria temporal (`tmpfs`). Repite el comando de arranque para empezar con los datos de ejemplo.
+
+La demo usa su propia red y mantiene PostgreSQL y el puerto TCP 9100 dentro de Docker. Si el puerto web está ocupado, añade `DEMO_PORT=18096` justo antes de `docker compose`. Para cambiar el puerto del visor, usa `DEMO_SIMULADOR_PORT`.
 
 ### Acceso opcional desde una LAN de confianza (homelab)
 
 Por defecto la demostración escucha solo en `127.0.0.1`. Si la ejecutas en un homelab y quieres abrirla desde el navegador de otro equipo en tu red local, indica la IP LAN del servidor al arrancar:
 
 ```sh
-DEMO_BIND_HOST=192.168.1.50 docker compose -f compose.demo.yml up
+curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | DEMO_BIND_HOST=192.168.1.50 docker compose -f - up -d
 ```
 
 Luego abre `http://192.168.1.50:8096/mesero`, `http://192.168.1.50:8096/admin` y `http://192.168.1.50:9180/` (reemplazando por la IP real del servidor). También puedes usar `DEMO_BIND_HOST=0.0.0.0` si necesitas escuchar en todas las interfaces, o ajustar `DEMO_PORT`, `DEMO_SIMULADOR_PORT` y `DEMO_ALLOWED_ORIGINS` detrás de un proxy.
@@ -69,6 +59,12 @@ Luego abre `http://192.168.1.50:8096/mesero`, `http://192.168.1.50:8096/admin` y
 > **Advertencia de seguridad:** la demostración utiliza credenciales públicas (`admin` / `admin1234` y PIN `1111`) sobre HTTP sin cifrado. Activa `DEMO_BIND_HOST` únicamente en una red local de confianza y nunca publiques esta configuración en internet.
 
 ## Desarrollo
+
+Para compilar la demo desde la raíz del repositorio, añade el archivo de compilación local. Las imágenes reciben etiquetas locales independientes de las de GHCR.
+
+```sh
+docker compose -f compose.demo.yml -f compose.demo.build.yml up --build
+```
 
 Para editar código con recarga rápida necesitas Bun 1.5.0 y Docker en ejecución. No requiere `.env`.
 
@@ -180,9 +176,7 @@ En la demostración y en desarrollo el simulador local en `127.0.0.1` viene prec
 
 ## Publicar una release
 
-Publica una release en GitHub con una etiqueta válida para Docker, por ejemplo `v1.0.0` o `v1.1.0-rc.1`. GitHub Actions ejecuta las pruebas y, si pasan, publica `mesa-pos` y `mesa-pos-simulador` en GHCR con esa misma etiqueta. Las versiones preliminares también se publican. Guardar un borrador o subir solo el tag deja las imágenes intactas.
-
-El flujo usa el `GITHUB_TOKEN` del repositorio. Tras la primera publicación, para permitir descargas sin iniciar sesión, abre cada paquete en **Packages → Package settings → Change visibility** y selecciona **Public**. GitHub considera este cambio irreversible.
+Publica una release en GitHub con una etiqueta válida para Docker, por ejemplo `v1.0.1` o `v1.1.0-rc.1`. Si las pruebas pasan, GitHub Actions publica `mesa-pos` y `mesa-pos-simulador` en GHCR con esa etiqueta. Solo las releases estables actualizan `latest`, que está reservada para la demo. En producción fija una versión concreta con `APP_IMAGE`.
 
 ## Arquitectura
 

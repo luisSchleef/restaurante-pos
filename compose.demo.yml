@@ -19,10 +19,7 @@ services:
       retries: 20
 
   demo-app:
-    image: &demo-app-image ${DEMO_APP_IMAGE:-mesa-pos-demo:local}
-    build:
-      context: .
-      target: runtime
+    image: &demo-app-image ${DEMO_APP_IMAGE:-ghcr.io/luisschleef/mesa-pos:latest}
     restart: "no"
     depends_on:
       demo-db:
@@ -59,16 +56,7 @@ services:
       retries: 20
 
   demo-simulador:
-    image: ${DEMO_SIMULADOR_IMAGE:-mesa-pos-demo-simulador:local}
-    build:
-      context: .
-      dockerfile_inline: |
-        FROM oven/bun:1.5.0-alpine
-        WORKDIR /app
-        RUN bun add escpos-printer-emulator@1.0.0
-        USER bun
-        EXPOSE 9180
-        CMD ["bun", "/app/node_modules/escpos-printer-emulator/dist/cli.js", "start", "--http", "0.0.0.0:9180", "--printer", "id=cocina,name=Cocina,host=127.0.0.1,port=9100,paper=80"]
+    image: ${DEMO_SIMULADOR_IMAGE:-ghcr.io/luisschleef/mesa-pos-simulador:latest}
     restart: "no"
     working_dir: /tmp/simulador
     tmpfs:
@@ -85,7 +73,6 @@ services:
 
   demo-impresion:
     image: *demo-app-image
-    pull_policy: never
     restart: "no"
     network_mode: "service:demo-simulador"
     depends_on:
