@@ -8,7 +8,9 @@ Mesa POS es un punto de venta para restaurantes pequeños. Los meseros toman ped
 
 ## Demostración rápida
 
-En Linux amd64 con Docker Compose, ejecuta este comando desde una carpeta sin `.env` para probar la última versión estable.
+**Requisitos:** Linux de 64 bits (Intel o AMD) y Docker con Docker Compose.
+
+Abre una terminal en una carpeta vacía y ejecuta el siguiente comando. No necesitas clonar el repositorio ni configurar variables de entorno.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | docker compose -f - up -d
