@@ -1,3 +1,6 @@
+import { once } from "node:events";
+import { createServer, type Server } from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { CREDENCIALES_DEV } from "../packages/contracts/src/credenciales";
 import {
@@ -186,46 +189,72 @@ export async function ejecutarPaso(
   }
 }
 
-async function ejecutarCli(accion: string | undefined): Promise<number> {
-  if (
-    accion !== "up" &&
-    accion !== "down" &&
-    accion !== "migrate" &&
-    accion !== "seed"
-  ) {
-    console.error("Uso: bun scripts/db-dev.ts <up|down|migrate|seed>");
-    return 1;
+export async function reservarProyecto(nombre = PROYECTO_COMPOSE_DEV) {
+  // El bloqueo se comparte entre worktrees, incluso si usan puertos diferentes.
+  const ruta =
+    process.platform === "linux"
+      ? `\0${nombre}`
+      : process.platform === "win32"
+        ? `\\\\.\\pipe\\${nombre}`
+        : path.join(os.tmpdir(), `${nombre}.sock`);
+  const server = createServer((socket) => socket.destroy());
+  try {
+    server.listen(ruta);
+    await once(server, "listening");
+    return server;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "EADDRINUSE") {
+      throw new Error(
+        `${nombre} ya está en uso. Cierra el otro proceso antes de continuar.`,
+      );
+    }
+    throw err;
   }
+}
+
+export async function ejecutarExclusivo(
+  ejecutar: (signal: AbortSignal) => Promise<void>,
+): Promise<number> {
   const ctrl = new AbortController();
   const abortar = () => ctrl.abort();
   process.on("SIGINT", abortar);
   process.on("SIGTERM", abortar);
+  let reserva: Server | undefined;
   try {
-    const pg = configurarPostgresDev(undefined, process.env);
-    if (accion === "up" || accion === "down") {
-      await ejecutarPaso(
-        `PostgreSQL (${accion})`,
-        comandoComposePostgresDev(accion),
-        pg.env,
-        accion === "up" ? ctrl.signal : undefined,
-      );
-      return 0;
-    }
-    validarDbDevActivaEnPuerto(await consultarPuertoDbDev(pg.env), pg.puerto);
-    const env =
-      accion === "migrate"
-        ? construirEntornoMigrateDev(pg.url, process.env)
-        : construirEntornoSeedDev(pg.url, process.env);
-    await ejecutarPaso(accion, comandoDbScript(accion), env, ctrl.signal);
+    reserva = await reservarProyecto();
+    await ejecutar(ctrl.signal);
     return 0;
   } catch (err) {
-    if (esErrorInterrupcion(err)) return 130;
+    if (ctrl.signal.aborted || esErrorInterrupcion(err)) return 130;
     console.error(err instanceof Error ? err.message : String(err));
     return 1;
   } finally {
+    reserva?.close();
     process.off("SIGINT", abortar);
     process.off("SIGTERM", abortar);
   }
 }
 
-if (import.meta.main) process.exit(await ejecutarCli(process.argv[2]));
+async function ejecutarCli(signal: AbortSignal) {
+  const accion = process.argv[2];
+  const pg = configurarPostgresDev();
+  if (accion === "up" || accion === "down") {
+    return ejecutarPaso(
+      "PostgreSQL",
+      comandoComposePostgresDev(accion),
+      pg.env,
+      signal,
+    );
+  }
+  if (accion !== "migrate" && accion !== "seed") {
+    throw new Error("Uso: bun scripts/db-dev.ts <up|down|migrate|seed>");
+  }
+  validarDbDevActivaEnPuerto(await consultarPuertoDbDev(pg.env), pg.puerto);
+  const env =
+    accion === "migrate"
+      ? construirEntornoMigrateDev(pg.url)
+      : construirEntornoSeedDev(pg.url);
+  await ejecutarPaso(accion, comandoDbScript(accion), env, signal);
+}
+
+if (import.meta.main) process.exit(await ejecutarExclusivo(ejecutarCli));

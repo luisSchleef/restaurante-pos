@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,6 +11,7 @@ import {
   configurarPostgresDev,
   construirEntornoSeedDev,
   consultarPuertoDbDev,
+  ejecutarExclusivo,
   ejecutarPaso,
   PUERTO_POSTGRES_DEV_DEFECTO,
   RAIZ_REPO,
@@ -17,8 +19,6 @@ import {
 } from "./db-dev";
 import {
   detenerProceso,
-  ErrorInterrupcion,
-  esErrorInterrupcion,
   esperarHttpDisponible,
   parsearPuertoOpcional,
   verificarPuertoLibre,
@@ -115,17 +115,8 @@ export function construirComandosDev(puertos: PuertosDev, papel: string) {
   };
 }
 
-async function ejecutarDev(): Promise<number> {
-  const puertos = resolverPuertosDev(process.env);
-  const ctrl = new AbortController();
-  let interrumpido = false;
-  const cerrar = () => {
-    interrumpido = true;
-    ctrl.abort();
-  };
-  process.on("SIGINT", cerrar);
-  process.on("SIGTERM", cerrar);
-
+async function ejecutarDev(signal: AbortSignal) {
+  const puertos = resolverPuertosDev();
   const pg = configurarPostgresDev(puertos.postgres);
   let detenerDbAlSalir = false;
   let dirSimulador: string | null = null;
@@ -148,34 +139,28 @@ async function ejecutarDev(): Promise<number> {
         "PostgreSQL de desarrollo",
         comandoComposePostgresDev("up"),
         pg.env,
-        ctrl.signal,
+        signal,
       );
     }
 
-    const envDev = construirEntornoDev(pg.url, puertos, process.env);
-    await ejecutarPaso(
-      "Migraciones",
-      comandoDbScript("migrate"),
-      envDev,
-      ctrl.signal,
-    );
-    await ejecutarPaso(
-      "Datos iniciales",
-      comandoDbScript("seed"),
-      envDev,
-      ctrl.signal,
-    );
+    const envDev = construirEntornoDev(pg.url, puertos);
+    for (const paso of ["migrate", "seed"] as const) {
+      await ejecutarPaso(paso, comandoDbScript(paso), envDev, signal);
+    }
 
     const cmds = construirComandosDev(
       puertos,
       envDev.SEED_IMPRESORA_PAPEL ?? "80",
     );
-    const lanzar = (
+    dirSimulador = mkdtempSync(path.join(os.tmpdir(), "mesa-pos-simulador-"));
+    const lanzar = async (
       nombre: string,
       cmd: string[],
+      url?: string,
       cwd = RAIZ_REPO,
       env = envDev,
     ) => {
+      signal.throwIfAborted();
       const proc = Bun.spawn(cmd, {
         cwd,
         env,
@@ -184,99 +169,41 @@ async function ejecutarDev(): Promise<number> {
         stderr: "inherit",
       });
       hijos.push({ nombre, proc });
-      return proc;
+      if (url)
+        await esperarHttpDisponible(url, { nombre, signal, proceso: proc });
     };
 
-    dirSimulador = mkdtempSync(path.join(os.tmpdir(), "mesa-pos-simulador-"));
-    const envSim = {
-      ...envDev,
-      PATH: `${path.join(RAIZ_REPO, "node_modules/.bin")}${path.delimiter}${envDev.PATH ?? ""}`,
-    };
-
-    for (const srv of [
+    const simulador = `http://127.0.0.1:${puertos.simuladorHttp}`;
+    const web = `http://127.0.0.1:${puertos.web}`;
+    await lanzar(
+      "Simulador ESC/POS",
+      cmds.simulador,
+      `${simulador}/api/printers/cocina`,
+      dirSimulador,
       {
-        nombre: "Simulador ESC/POS",
-        cmd: cmds.simulador,
-        url: `http://127.0.0.1:${puertos.simuladorHttp}/api/printers/cocina`,
-        cwd: dirSimulador,
-        env: envSim,
+        ...envDev,
+        PATH: `${path.join(RAIZ_REPO, "node_modules/.bin")}${path.delimiter}${envDev.PATH ?? ""}`,
       },
-      {
-        nombre: "API",
-        cmd: cmds.api,
-        url: `http://127.0.0.1:${puertos.api}/api/salud`,
-      },
-      {
-        nombre: "Web (Vite)",
-        cmd: cmds.web,
-        url: `http://127.0.0.1:${puertos.web}/`,
-      },
-    ]) {
-      const proceso = lanzar(srv.nombre, srv.cmd, srv.cwd, srv.env);
-      await esperarHttpDisponible(srv.url, {
-        nombre: srv.nombre,
-        signal: ctrl.signal,
-        proceso,
-      });
-    }
-
-    const impresion = lanzar("Conector de impresión", cmds.impresion);
-    await Promise.race([
-      impresion.exited.then((c) => {
-        if (!ctrl.signal.aborted)
-          throw new Error(
-            `Conector de impresión terminó al iniciar (código ${c}).`,
-          );
-      }),
-      Bun.sleep(300),
-    ]);
-    if (ctrl.signal.aborted) throw new ErrorInterrupcion();
-
-    console.log(
-      `\nListo (loopback): Web http://127.0.0.1:${puertos.web} | Impresora http://127.0.0.1:${puertos.simuladorHttp}/ | API http://127.0.0.1:${puertos.api} | DB 127.0.0.1:${puertos.postgres}\n`,
     );
+    await lanzar("API", cmds.api, `${envDev.API_URL}/api/salud`);
+    await lanzar("Web", cmds.web, web);
+    await lanzar("Conector de impresión", cmds.impresion);
+    console.log(`Web ${web} | Simulador ${simulador}`);
 
-    type Salida =
-      | { tipo: "abort" }
-      | { tipo: "hijo"; nombre: string; codigo: number; senal: string | null };
-    const resultado = await Promise.race<Salida>([
-      new Promise((res) => {
-        if (ctrl.signal.aborted) res({ tipo: "abort" });
-        else
-          ctrl.signal.addEventListener("abort", () => res({ tipo: "abort" }), {
-            once: true,
-          });
-      }),
+    if (signal.aborted) return;
+    const salida = await Promise.race([
+      once(signal, "abort").then(() => undefined),
       ...hijos.map(({ nombre, proc }) =>
-        proc.exited.then<Salida>((codigo) => ({
-          tipo: "hijo",
-          nombre,
-          codigo,
-          senal: proc.signalCode !== null ? String(proc.signalCode) : null,
-        })),
+        proc.exited.then((codigo) => ({ nombre, codigo })),
       ),
     ]);
-
-    if (resultado.tipo === "abort" || interrumpido) return 0;
-    if (resultado.senal === "SIGINT" || resultado.codigo === 130) {
-      await Bun.sleep(50);
-      if (interrumpido) return 0;
+    if (salida && !signal.aborted) {
+      throw new Error(
+        `${salida.nombre} terminó inesperadamente (código ${salida.codigo}).`,
+      );
     }
-    const detalle = resultado.senal
-      ? `señal ${resultado.senal}`
-      : `código ${resultado.codigo}`;
-    console.error(
-      `${resultado.nombre} terminó inesperadamente (${detalle}). Cerrando...`,
-    );
-    return resultado.codigo !== 0 ? resultado.codigo : 1;
-  } catch (err) {
-    if (interrumpido || esErrorInterrupcion(err)) return 0;
-    console.error(err instanceof Error ? err.message : String(err));
-    return 1;
   } finally {
-    await Promise.all(
-      [...hijos].reverse().map(({ proc }) => detenerProceso(proc)),
-    );
+    await Promise.all(hijos.map(({ proc }) => detenerProceso(proc)));
     if (dirSimulador) rmSync(dirSimulador, { recursive: true, force: true });
     if (detenerDbAlSalir) {
       try {
@@ -289,9 +216,7 @@ async function ejecutarDev(): Promise<number> {
         console.error(err instanceof Error ? err.message : String(err));
       }
     }
-    process.off("SIGINT", cerrar);
-    process.off("SIGTERM", cerrar);
   }
 }
 
-if (import.meta.main) process.exit(await ejecutarDev());
+if (import.meta.main) process.exit(await ejecutarExclusivo(ejecutarDev));

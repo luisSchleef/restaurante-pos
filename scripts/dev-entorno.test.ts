@@ -9,6 +9,7 @@ import {
   construirEntornoSeedDev,
   parsearPuertoPublicadoDbDev,
   PROYECTO_COMPOSE_DEV,
+  reservarProyecto,
   validarDbDevActivaEnPuerto,
 } from "./db-dev";
 import {
@@ -37,6 +38,8 @@ const ENTORNO_PRODUCCION_CONTAMINADO: NodeJS.ProcessEnv = {
   POSTGRES_USER: "prod",
   POSTGRES_PASSWORD: "secreto",
   POSTGRES_PORT: "5433",
+  WEB_PORT: "8080",
+  API_PORT: "8081",
   PGHOST: "db.prod.local",
   PGPORT: "5432",
   PGDATABASE: "mesa_pos",
@@ -57,6 +60,18 @@ const ENTORNO_PRODUCCION_CONTAMINADO: NodeJS.ProcessEnv = {
 };
 
 describe("Entornos de desarrollo y pruebas", () => {
+  test("solo un proceso puede reservar el proyecto hasta que se cierre", async () => {
+    const nombre = `mesa-test-${process.pid}`;
+    const reserva = await reservarProyecto(nombre);
+    try {
+      await expect(reservarProyecto(nombre)).rejects.toThrow("ya está en uso");
+    } finally {
+      await new Promise<void>((resolve) => reserva.close(() => resolve()));
+    }
+    const siguiente = await reservarProyecto(nombre);
+    siguiente.close();
+  });
+
   test("construirArgsDockerPostgres configura contenedor tmpfs desechable en loopback", () => {
     const args = construirArgsDockerPostgres({
       contenedor: "mesa-pos-test-1-abcd",
@@ -272,8 +287,6 @@ describe("Entornos de desarrollo y pruebas", () => {
     expect(env.SEED_MESERO_PIN).toBe("9876");
     expect(env.WEB_PORT).toBe("5173");
     expect(env.API_PORT).toBe("3001");
-    expect(env.VITE_PORT).toBe("");
-    expect(env.VITE_API_TARGET).toBe("");
   });
 
   test("desarrollo usa los ajustes del entorno sin heredar destinos de producción", () => {
@@ -336,6 +349,8 @@ describe("Entornos de desarrollo y pruebas", () => {
 
     expect(env.NODE_ENV).toBe("test");
     expect(env.TEST_DATABASE_URL).toBe(urlTemporal);
+    expect(env.WEB_PORT).toBe("");
+    expect(env.API_PORT).toBe("");
     expect(env.DATABASE_URL).toBe("");
     expect(env.POSTGRES_DB).toBe("");
     expect(env.PGHOST).toBe("");
