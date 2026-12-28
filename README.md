@@ -9,6 +9,18 @@ Mesa POS es un punto de venta para restaurantes pequeños. Los meseros toman ped
 
 ## Demostración rápida
 
+Para probar una [release](https://github.com/luisSchleef/restaurante-pos/releases) con Docker Compose en Linux amd64, abre una carpeta vacía y sustituye `v1.0.0` por la etiqueta publicada. Conserva las variables en la misma terminal para los siguientes comandos.
+
+```sh
+VERSION=v1.0.0
+curl -fsSLO "https://raw.githubusercontent.com/luisSchleef/restaurante-pos/$VERSION/compose.demo.yml"
+export DEMO_APP_IMAGE="ghcr.io/luisschleef/mesa-pos:$VERSION"
+export DEMO_SIMULADOR_IMAGE="ghcr.io/luisschleef/mesa-pos-simulador:$VERSION"
+docker compose -f compose.demo.yml up --no-build
+```
+
+Para compilar desde el código fuente, incluso antes de la primera release, usa una terminal sin esas variables.
+
 ```sh
 git clone https://github.com/luisSchleef/restaurante-pos.git
 cd restaurante-pos
@@ -41,7 +53,7 @@ El mesero puede anular productos o rondas pendientes de entrega. Si la comanda y
 Los servicios de demostración no usan credenciales ni destinos de producción definidos en `.env`, corren en su propia red lógica (`demo`), no exponen PostgreSQL ni el puerto TCP 9100 y limitan el conector a `127.0.0.1` para impedir impresiones a equipos reales. Si convive en el mismo equipo con un despliegue de producción (que puede definir `COMPOSE_PROJECT_NAME` en `.env` o usar el puerto `8096`), arranca la demostración con un proyecto distinto y un puerto libre para no tocar recursos productivos:
 
 ```sh
-DEMO_PORT=18096 docker compose -f compose.demo.yml -p mesa-pos-demo up --build
+DEMO_PORT=18096 docker compose -f compose.demo.yml -p mesa-pos-demo up
 ```
 
 ### Acceso opcional desde una LAN de confianza (homelab)
@@ -49,7 +61,7 @@ DEMO_PORT=18096 docker compose -f compose.demo.yml -p mesa-pos-demo up --build
 Por defecto la demostración escucha solo en `127.0.0.1`. Si la ejecutas en un homelab y quieres abrirla desde el navegador de otro equipo en tu red local, indica la IP LAN del servidor al arrancar:
 
 ```sh
-DEMO_BIND_HOST=192.168.1.50 docker compose -f compose.demo.yml up --build
+DEMO_BIND_HOST=192.168.1.50 docker compose -f compose.demo.yml up
 ```
 
 Luego abre `http://192.168.1.50:8096/mesero`, `http://192.168.1.50:8096/admin` y `http://192.168.1.50:9180/` (reemplazando por la IP real del servidor). También puedes usar `DEMO_BIND_HOST=0.0.0.0` si necesitas escuchar en todas las interfaces, o ajustar `DEMO_PORT`, `DEMO_SIMULADOR_PORT` y `DEMO_ALLOWED_ORIGINS` detrás de un proxy.
@@ -102,7 +114,7 @@ Para elegir un navegador concreto, define `PLAYWRIGHT_BROWSER_PATH` con la ruta 
 
 ## Producción
 
-Usa [compose.yml](compose.yml) para desplegar la aplicación y PostgreSQL con persistencia y validaciones estrictas. En el servidor, prepara el archivo de configuración desde la raíz del repositorio.
+Para instalar una release en Linux amd64 basta con [compose.yml](compose.yml) y [.env.example](.env.example) de esa versión. En el servidor, prepara la configuración en la carpeta que contiene ambos archivos.
 
 ```sh
 cp -n .env.example .env
@@ -113,6 +125,7 @@ Completa los valores de la [plantilla](.env.example) antes del primer arranque.
 
 | Variable | Qué configurar |
 | --- | --- |
+| `APP_IMAGE` | Imagen con la etiqueta exacta de la release, por ejemplo `ghcr.io/luisschleef/mesa-pos:v1.0.0`. Usa la misma versión en el conector remoto. |
 | `POSTGRES_PASSWORD` | Contraseña de la base de datos. Usa hexadecimal para evitar caracteres reservados en la URL de conexión. |
 | `IMPRESORA_TOKEN` | Secreto compartido con el conector. La API lo requiere incluso si todavía no usas impresora. |
 | `PIN_PEPPER` | Secreto independiente de al menos 16 caracteres para los PIN de meseros. |
@@ -122,11 +135,13 @@ Completa los valores de la [plantilla](.env.example) antes del primer arranque.
 Genera cada uno de los tres primeros secretos por separado con `openssl rand -hex 24`. Las variables `SEED_*` solo crean los registros que faltan. Para cambiar la contraseña de administración usa **Configuración**. Para cambiar un PIN usa **Meseros**.
 
 ```sh
-docker compose up -d --build --wait
+docker compose up -d --no-build --wait
 curl -fsS http://127.0.0.1:8096/api/salud
 ```
 
-La API debe responder `{"ok":true}`. Publica la web y la API detrás de un proxy HTTPS con soporte para WebSocket en `/ws`. El [ejemplo de Caddy](deploy/Caddyfile.example) apunta a `127.0.0.1:8096`. PostgreSQL escucha en `127.0.0.1:5433` en el servidor.
+La API debe responder `{"ok":true}`. Para compilar desde el repositorio, deja `APP_IMAGE` sin definir y sustituye `--no-build` por `--build` también en los comandos de impresión.
+
+Publica la web y la API detrás de un proxy HTTPS con soporte para WebSocket en `/ws`. El [ejemplo de Caddy](deploy/Caddyfile.example) apunta a `127.0.0.1:8096`. PostgreSQL escucha en `127.0.0.1:5433` en el servidor.
 
 **Los datos de producción se guardan en el volumen `mesa-pos-data`.** Haz un respaldo antes de actualizar. Evita `docker compose down -v` porque elimina el volumen.
 
@@ -139,15 +154,15 @@ Mesa POS admite una impresora ESC/POS por TCP con papel de 58 u 80 mm. Conéctal
 Activa el perfil de impresión en el servidor. El conector se comunica con la API por la red interna de Docker.
 
 ```sh
-docker compose --profile impresion up -d --build --wait
+docker compose --profile impresion up -d --no-build --wait
 ```
 
 ### Si la API está en un servidor externo
 
-En un equipo del restaurante con Docker y el repositorio, crea un `.env` con el mismo `IMPRESORA_TOKEN` del servidor y la URL pública de la API en `IMPRESION_API_URL`. Por ejemplo, `https://mesa.tudominio.com`. Inicia solo el conector.
+En un equipo del restaurante con Docker, copia `compose.yml` y crea un `.env` con los mismos valores de `APP_IMAGE` e `IMPRESORA_TOKEN` del servidor y la URL pública de la API en `IMPRESION_API_URL`. Por ejemplo, `https://mesa.tudominio.com`. Inicia solo el conector.
 
 ```sh
-docker compose --profile impresion up -d --build --no-deps impresion
+docker compose --profile impresion up -d --no-build --no-deps impresion
 ```
 
 El equipo de cocina no necesita credenciales de PostgreSQL. Mantén el puerto de la impresora dentro de la red local.
@@ -162,6 +177,12 @@ El equipo de cocina no necesita credenciales de PostgreSQL. Mantén el puerto de
 En la demostración y en desarrollo el simulador local en `127.0.0.1` viene preconfigurado y es el único destino permitido.
 
 **Pausar la impresión conserva la cola.** Al reactivarla, el conector procesa las comandas pendientes. Si una figura como «Incierta», comprueba en cocina si salió en papel antes de autorizar una copia para evitar duplicados.
+
+## Publicar una release
+
+Publica una release en GitHub con una etiqueta válida para Docker, por ejemplo `v1.0.0` o `v1.1.0-rc.1`. GitHub Actions ejecuta las pruebas y, si pasan, publica `mesa-pos` y `mesa-pos-simulador` en GHCR con esa misma etiqueta. Las versiones preliminares también se publican. Guardar un borrador o subir solo el tag deja las imágenes intactas.
+
+El flujo usa el `GITHUB_TOKEN` del repositorio. Tras la primera publicación, para permitir descargas sin iniciar sesión, abre cada paquete en **Packages → Package settings → Change visibility** y selecciona **Public**. GitHub considera este cambio irreversible.
 
 ## Arquitectura
 

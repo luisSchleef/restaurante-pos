@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -43,10 +45,43 @@ jobs:
 
   docker:
     name: Docker y Compose
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker compose -f compose.yml config -q
       - run: docker compose -f compose.demo.yml config -q
-      - run: docker build .
-      - run: docker compose -f compose.demo.yml build demo-simulador
+      - run: docker buildx bake -f compose.demo.yml demo-app demo-simulador
+
+  publish:
+    name: Publicar imágenes en GHCR
+    if: github.event_name == 'release'
+    needs: [check, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Autenticar en GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Construir y publicar la aplicación y el simulador
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]; then
+            echo "::error::La etiqueta de la release debe ser una etiqueta Docker válida (por ejemplo, v1.0.0)."
+            exit 1
+          fi
+          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          export DEMO_APP_IMAGE="$registry/mesa-pos:$TAG"
+          export DEMO_SIMULADOR_IMAGE="$registry/mesa-pos-simulador:$TAG"
+          docker buildx bake -f compose.demo.yml demo-app demo-simulador \
+            --set "*.labels.org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --set "*.labels.org.opencontainers.image.revision=$GITHUB_SHA" \
+            --set "*.labels.org.opencontainers.image.version=$TAG" \
+            --push

@@ -13,6 +13,8 @@ type ComposePort = {
 
 type ComposeService = {
   image?: string;
+  build?: { target?: string };
+  pull_policy?: string;
   restart?: string;
   network_mode?: string;
   networks?: Record<string, unknown>;
@@ -103,6 +105,7 @@ describe("Configuración Docker Compose (demo y producción)", () => {
 
     const app = cfg.services["demo-app"]!;
     expect(app.image).toBe("mesa-pos-demo:local");
+    expect(app.build?.target).toBe("runtime");
     expect(Object.keys(app.networks ?? {})).toEqual(["demo"]);
     expect(app.ports).toEqual([
       expect.objectContaining({
@@ -137,6 +140,9 @@ describe("Configuración Docker Compose (demo y producción)", () => {
     );
 
     const impresion = cfg.services["demo-impresion"]!;
+    expect(impresion.image).toBe(app.image);
+    expect(impresion.build).toBeUndefined();
+    expect(impresion.pull_policy).toBe("never");
     expect(impresion.network_mode).toBe("service:demo-simulador");
     expect(impresion.ports ?? []).toEqual([]);
     expect(impresion.environment?.IMPRESORA_SOLO_LOOPBACK).toBe("true");
@@ -146,8 +152,29 @@ describe("Configuración Docker Compose (demo y producción)", () => {
     expect(impresion.environment?.API_URL).toBe("http://demo-app:3001");
   });
 
+  test("una release usa la misma imagen para la API y el conector en ambos entornos", () => {
+    const app = "ghcr.io/luisschleef/mesa-pos:v1.2.3";
+    const simulador = "ghcr.io/luisschleef/mesa-pos-simulador:v1.2.3";
+    const demo = resolverComposeConfig({
+      archivo: "compose.demo.yml",
+      envExtra: { DEMO_APP_IMAGE: app, DEMO_SIMULADOR_IMAGE: simulador },
+    });
+    expect(demo.services["demo-app"]?.image).toBe(app);
+    expect(demo.services["demo-impresion"]?.image).toBe(app);
+    expect(demo.services["demo-simulador"]?.image).toBe(simulador);
+
+    const produccion = resolverComposeConfig({
+      archivo: "compose.yml",
+      envExtra: { APP_IMAGE: app },
+      perfiles: ["impresion"],
+    });
+    expect(produccion.services.app?.image).toBe(app);
+    expect(produccion.services.impresion?.image).toBe(app);
+  });
+
   test("compose.demo.yml ignora secretos, destinos y parámetros de un .env de producción previo", () => {
     const envProduccion = [
+      "APP_IMAGE=ghcr.io/luisschleef/mesa-pos:prod",
       "POSTGRES_DB=prod_db",
       "POSTGRES_USER=prod_user",
       "POSTGRES_PASSWORD=clave_prod_super_secreta",
@@ -171,6 +198,7 @@ describe("Configuración Docker Compose (demo y producción)", () => {
     });
 
     const serializado = JSON.stringify(cfg);
+    expect(serializado).not.toContain("mesa-pos:prod");
     expect(serializado).not.toContain("clave_prod_super_secreta");
     expect(serializado).not.toContain("token_prod_real");
     expect(serializado).not.toContain("pepper_prod_muy_secreto_12345");

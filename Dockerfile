@@ -1,20 +1,4 @@
-FROM oven/bun:1.5.0-alpine AS web-build
-WORKDIR /app
-
-COPY package.json bun.lock bunfig.toml tsconfig.json ./
-COPY apps/api/package.json apps/api/package.json
-COPY apps/impresion/package.json apps/impresion/package.json
-COPY apps/web/package.json apps/web/package.json
-COPY packages/contracts/package.json packages/contracts/package.json
-COPY packages/database/package.json packages/database/package.json
-
-RUN bun install --frozen-lockfile --ignore-scripts
-
-COPY packages/contracts packages/contracts
-COPY apps/web apps/web
-RUN bun run build:web
-
-FROM oven/bun:1.5.0-alpine AS prod-deps
+FROM oven/bun:1.5.0-alpine AS manifests
 WORKDIR /app
 
 COPY package.json bun.lock bunfig.toml ./
@@ -24,6 +8,15 @@ COPY apps/web/package.json apps/web/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/database/package.json packages/database/package.json
 
+FROM manifests AS web-build
+RUN bun install --frozen-lockfile --ignore-scripts
+
+COPY tsconfig.json ./
+COPY packages/contracts packages/contracts
+COPY apps/web apps/web
+RUN bun run build:web
+
+FROM manifests AS prod-deps
 RUN bun install --production --frozen-lockfile --ignore-scripts
 
 FROM oven/bun:1.5.0-alpine AS runtime

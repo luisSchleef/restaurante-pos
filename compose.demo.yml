@@ -19,7 +19,7 @@ services:
       retries: 20
 
   demo-app:
-    image: mesa-pos-demo:local
+    image: &demo-app-image ${DEMO_APP_IMAGE:-mesa-pos-demo:local}
     build:
       context: .
       target: runtime
@@ -59,7 +59,7 @@ services:
       retries: 20
 
   demo-simulador:
-    image: mesa-pos-demo-simulador:local
+    image: ${DEMO_SIMULADOR_IMAGE:-mesa-pos-demo-simulador:local}
     build:
       context: .
       dockerfile_inline: |
@@ -84,10 +84,8 @@ services:
       retries: 20
 
   demo-impresion:
-    image: mesa-pos-demo:local
-    build:
-      context: .
-      target: runtime
+    image: *demo-app-image
+    pull_policy: never
     restart: "no"
     network_mode: "service:demo-simulador"
     depends_on:
