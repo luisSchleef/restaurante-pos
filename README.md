@@ -14,11 +14,13 @@ En Linux amd64 con Docker Compose, ejecuta este comando desde una carpeta sin `.
 curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | docker compose -f - up -d
 ```
 
-| Vista | Acceso |
-| --- | --- |
-| [Mesero](http://localhost:8096/mesero) | PIN `1111` |
-| [Administración](http://localhost:8096/admin) | Usuario `admin`, contraseña `admin1234` |
-| [Simulador de cocina](http://localhost:9180/) | Sin contraseña |
+Cuando la demo esté en marcha, copia la dirección en el navegador del equipo donde ejecutaste Docker.
+
+| Vista | Dirección local | Acceso |
+| --- | --- | --- |
+| Mesero | `http://localhost:8096/mesero` | PIN `1111` |
+| Administración | `http://localhost:8096/admin` | Usuario `admin`, contraseña `admin1234` |
+| Simulador de cocina | `http://localhost:9180/` | Sin contraseña |
 
 Para usar ambos roles a la vez, abre uno en una ventana privada. Mesero y Administración comparten la sesión del navegador.
 
@@ -37,7 +39,7 @@ Mesa POS registra pagos en efectivo, débito y transferencia. Los pagos con tarj
 
 ### Acceso desde la red local
 
-Por defecto, la demo solo acepta conexiones desde el propio equipo. Para abrirla desde otro dispositivo, sustituye `192.168.1.50` por la IP local del servidor y usa esa IP en lugar de `localhost` en los enlaces anteriores.
+Por defecto, la demo solo acepta conexiones desde el propio equipo. Para abrirla desde otro dispositivo, sustituye `192.168.1.50` por la IP local del servidor y usa esa IP en lugar de `localhost` en las direcciones de la tabla.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | DEMO_BIND_HOST=192.168.1.50 docker compose -f - up -d
@@ -178,7 +180,13 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Abre [Mesero](http://127.0.0.1:5173/mesero), [Administración](http://127.0.0.1:5173/admin) o el [simulador](http://127.0.0.1:9180/) con las [credenciales de la demo](#demostración-rápida). `Ctrl+C` detiene los servicios y elimina la base temporal.
+Cuando el entorno esté listo, usa las [credenciales de la demo](#demostración-rápida) en estas direcciones locales.
+
+- Mesero en `http://127.0.0.1:5173/mesero`
+- Administración en `http://127.0.0.1:5173/admin`
+- Simulador de cocina en `http://127.0.0.1:9180/`
+
+`Ctrl+C` detiene los servicios y elimina la base temporal.
 
 Si hay puertos ocupados, ajusta `DEV_WEB_PORT`, `DEV_API_PORT`, `DEV_SIMULADOR_HTTP_PORT` o `DEV_SIMULADOR_TCP_PORT`. Por ejemplo, `DEV_WEB_PORT=5174 bun run dev`.
 
