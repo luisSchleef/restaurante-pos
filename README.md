@@ -2,6 +2,8 @@
 
 Mesa POS es un punto de venta para restaurantes pequeños. Los meseros toman pedidos desde el celular, cocina recibe las comandas en papel y administración ve en tiempo real qué mesas esperan su pedido y cuáles están listas para cobrar.
 
+<img width="1280" height="890" alt="Vista del salón" src="https://github.com/user-attachments/assets/4c7c5375-856c-4fb2-9cff-37461b6051f8" />
+
 [Demostración rápida](#demostración-rápida) · [Producción](#producción) · [Impresión en cocina](#impresión-en-cocina) · [Desarrollo](#desarrollo) · [Pruebas](#pruebas) · [Licencia MIT](LICENSE)
 
 ## Demostración rápida
@@ -27,10 +29,9 @@ Para usar ambos roles a la vez, abre uno en una ventana privada. Mesero y Admini
 Mesa POS registra pagos en efectivo, débito y transferencia. Los pagos con tarjeta se procesan en un terminal externo.
 
 <details>
-<summary>Ver capturas de Mesero y del salón</summary>
+<summary>Ver la pantalla de Mesero</summary>
 
 <img width="1280" height="890" alt="Vista de Mesero" src="https://github.com/user-attachments/assets/5f3189c3-2b8f-44c4-9b3f-4cfd6c653e1a" />
-<img width="1280" height="890" alt="Vista del salón" src="https://github.com/user-attachments/assets/4c7c5375-856c-4fb2-9cff-37461b6051f8" />
 
 </details>
 
@@ -56,6 +57,8 @@ curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/co
 
 ## Producción
 
+### Instalación
+
 En un servidor Linux amd64 con Docker Compose, elige una [versión estable](https://github.com/luisSchleef/restaurante-pos/releases) y descarga su configuración en una carpeta vacía.
 
 ```sh
@@ -68,10 +71,10 @@ chmod 600 .env
 
 Completa `.env` antes del primer arranque.
 
-- Descomenta `APP_IMAGE` y fija la versión, por ejemplo `ghcr.io/luisschleef/mesa-pos:v1.0.1`.
+- Define `APP_IMAGE=ghcr.io/luisschleef/mesa-pos:v1.0.1` con la misma etiqueta que usaste en `VERSION`. Sustituye la línea de ejemplo si indica otra versión.
 - Ejecuta `openssl rand -hex 24` tres veces. Usa un valor distinto para `POSTGRES_PASSWORD`, `IMPRESORA_TOKEN` y `PIN_PEPPER`. La API requiere el token incluso sin impresora.
 - Define el origen público en `ALLOWED_ORIGINS`, por ejemplo `https://mesa.tudominio.com`.
-- Elige una contraseña de administración (`SEED_ADMIN_PASSWORD`) y un PIN de cuatro dígitos para el primer mesero (`SEED_MESERO_PIN`). Estos valores solo se usan al crear las cuentas.
+- Elige una contraseña de administración (`SEED_ADMIN_PASSWORD`) y un PIN de cuatro dígitos para el primer mesero (`SEED_MESERO_PIN`). Solo se usan al crear las cuentas. Las credenciales de la demo se rechazan en producción.
 
 ```sh
 docker compose up -d --no-build --wait
@@ -80,7 +83,65 @@ curl -fsS http://127.0.0.1:8096/api/salud
 
 La API debe responder `{"ok":true}`. Publica la aplicación detrás de un proxy HTTPS con soporte para WebSocket en `/ws`. Consulta el [ejemplo de Caddy](deploy/Caddyfile.example).
 
-**Haz un respaldo antes de actualizar.** El comando `docker compose down -v` elimina el volumen `mesa-pos-data` y los datos de producción.
+### Mantenimiento
+
+Ejecuta los comandos desde la carpeta de instalación. **Nunca uses `docker compose down -v` en producción.** Elimina el volumen de PostgreSQL.
+
+<details>
+<summary>Respaldar y actualizar</summary>
+
+1. Revisa las [notas de la versión](https://github.com/luisSchleef/restaurante-pos/releases). Al terminar el servicio, detén el conector remoto si lo usas con `docker compose --profile impresion stop impresion`. En el servidor, ejecuta lo siguiente.
+
+```sh
+docker compose --profile impresion stop impresion app
+umask 077
+respaldo="mesa-$(date +%Y%m%d-%H%M%S).dump"
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$respaldo" &&
+docker compose exec -T db pg_restore -l < "$respaldo" > /dev/null
+```
+
+2. Si algún comando falla, no actualices. Guarda el archivo `.dump`, `.env` y `compose.yml` en un lugar seguro fuera del servidor.
+3. Cambia la etiqueta de `APP_IMAGE` en `.env` en el servidor y en el conector remoto si lo usas. Si solo querías respaldar, conserva la versión actual.
+4. Inicia la aplicación. Las migraciones se ejecutan al arrancar.
+
+```sh
+docker compose up -d --no-build --wait
+curl -fsS http://127.0.0.1:8096/api/salud
+```
+
+Comprueba que puedes entrar en Administración y vuelve a iniciar el [conector de impresión](#impresión-en-cocina) donde corresponda.
+
+</details>
+
+<details>
+<summary>Restaurar un respaldo o volver a la versión anterior</summary>
+
+Se recuperarán los datos hasta el momento del respaldo. Si hubo ventas posteriores, consérvalas antes de continuar. Si usas un conector remoto, detenlo. Ejecuta `docker compose --profile impresion down` en el servidor. El volumen original se conserva.
+
+En una carpeta vacía, copia el `compose.yml`, el `.env` y el respaldo de la misma fecha. En esa copia de `.env`, fija `COMPOSE_PROJECT_NAME` a un nombre **nunca usado**, por ejemplo `mesa-recuperada-01`. Así PostgreSQL usará un volumen nuevo. Conserva la versión original de `APP_IMAGE` y los secretos. Si activaste `COMPOSE_PROFILES=impresion`, coméntalo hasta verificar los datos.
+
+```sh
+chmod 600 .env
+respaldo="mesa-20261228-120000.dump"  # Sustituye por tu archivo
+docker compose up -d --wait db
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --single-transaction' < "$respaldo"
+```
+
+Solo si la restauración termina sin errores, ejecuta `docker compose up -d --no-build --wait`. Verifica las últimas ventas y las comandas pendientes antes de reactivar la impresión con la misma versión. Usa la nueva carpeta para administrar la instalación recuperada.
+
+</details>
+
+<details>
+<summary>Diagnosticar problemas de arranque</summary>
+
+```sh
+docker compose ps -a
+docker compose logs --tail=100 app db
+```
+
+Si falla la impresión, ejecuta `docker compose --profile impresion logs --tail=100 impresion` en el equipo del conector.
+
+</details>
 
 ## Impresión en cocina
 
@@ -108,9 +169,11 @@ Termina la configuración en **Administración → Configuración → Impresión
 
 ## Desarrollo
 
-Con Bun 1.5.0 y Docker en ejecución, inicia el entorno desde la raíz del repositorio. No necesitas `.env`.
+Necesitas Git, Bun 1.5.0 y Docker en ejecución. No necesitas `.env`.
 
 ```sh
+git clone https://github.com/luisSchleef/restaurante-pos.git
+cd restaurante-pos
 bun install --frozen-lockfile
 bun run dev
 ```
@@ -124,6 +187,18 @@ Para probar tus cambios en Docker, compila la demo localmente.
 ```sh
 docker compose -f compose.demo.yml -f compose.demo.build.yml up --build
 ```
+
+### Estructura del proyecto
+
+| Directorio | Contenido |
+| --- | --- |
+| [apps/web](apps/web) | Vistas de mesero y administración |
+| [apps/api](apps/api) | API y eventos en tiempo real |
+| [apps/impresion](apps/impresion) | Conector de impresoras ESC/POS |
+| [packages/database](packages/database) | Esquema, migraciones y datos iniciales de PostgreSQL |
+| [packages/contracts](packages/contracts) | Tipos y validaciones compartidas |
+| [scripts](scripts) | Automatización de desarrollo y pruebas |
+| [e2e](e2e) | Pruebas de extremo a extremo |
 
 ### Pruebas
 
