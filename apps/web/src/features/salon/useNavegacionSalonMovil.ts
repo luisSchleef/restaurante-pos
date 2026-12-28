@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import type { MesaSalon } from "../../api/cliente";
-import { etiquetaMesa } from "../../shared/lib/formato";
+import type { MesaSalon } from "@/api/cliente";
+import { etiquetaMesa } from "@/shared/lib/formato";
 import {
   useHistorialMovil,
   type ControladorHistorial,
   type PantallaHistorial,
-} from "../../shared/lib/historialMovil";
-import type { ControlEstadoRonda } from "../pedidos";
+} from "@/shared/lib/historialMovil";
+import type { ControlEstadoRonda } from "@/features/pedidos";
 
 export type PantallaMovil = PantallaHistorial;
 

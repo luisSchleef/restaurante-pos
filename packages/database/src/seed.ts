@@ -1,3 +1,7 @@
+import {
+  CREDENCIALES_DEV,
+  rechazarCredencialDesarrollo,
+} from "@mesa-pos/contracts/credenciales";
 import { eq } from "drizzle-orm";
 import {
   calcularIndicePin,
@@ -26,9 +30,6 @@ const PRODUCTOS_INICIALES = [
   { nombre: "Jugo natural", precio: 2500 },
   { nombre: "Café espresso", precio: 2000 },
 ];
-
-const CLAVES_ADMIN_DEMO = new Set(["admin1234"]);
-const PINES_MESERO_DEMO = new Set(["1111"]);
 
 export type OpcionesSeed = {
   env?: NodeJS.ProcessEnv;
@@ -65,15 +66,13 @@ export async function sembrar(db: Database, opciones: OpcionesSeed = {}) {
           "Define SEED_ADMIN_PASSWORD en .env para crear el administrador inicial en producción",
         );
       }
-      if (esProduccion && CLAVES_ADMIN_DEMO.has(adminClave.toLowerCase())) {
-        throw new Error(
-          "SEED_ADMIN_PASSWORD no puede usar una credencial de demostración en producción",
-        );
+      if (esProduccion) {
+        rechazarCredencialDesarrollo("SEED_ADMIN_PASSWORD", adminClave);
       }
       adminNuevo = {
         usuario: adminUsuario,
         nombre: adminNombre,
-        clave: adminClave || "admin1234",
+        clave: adminClave || CREDENCIALES_DEV.SEED_ADMIN_PASSWORD,
       };
     }
 
@@ -86,14 +85,14 @@ export async function sembrar(db: Database, opciones: OpcionesSeed = {}) {
           "Define SEED_MESERO_PIN en .env para crear el mesero inicial en producción",
         );
       }
-      const meseroPin = esProduccion ? meseroPinEnv : meseroPinEnv || "1111";
+      const meseroPin = esProduccion
+        ? meseroPinEnv
+        : meseroPinEnv || CREDENCIALES_DEV.SEED_MESERO_PIN;
       if (!/^\d{4}$/.test(meseroPin)) {
         throw new Error("SEED_MESERO_PIN debe tener exactamente 4 dígitos");
       }
-      if (esProduccion && PINES_MESERO_DEMO.has(meseroPin)) {
-        throw new Error(
-          "SEED_MESERO_PIN no puede usar un PIN de demostración en producción",
-        );
+      if (esProduccion) {
+        rechazarCredencialDesarrollo("SEED_MESERO_PIN", meseroPin);
       }
       meseroNuevo = { nombre: meseroNombre, pin: meseroPin };
     }
@@ -105,10 +104,11 @@ export async function sembrar(db: Database, opciones: OpcionesSeed = {}) {
         : env.PIN_PEPPER?.trim() || PIN_PEPPER_DEV;
     }
 
-    await tx
+    const [primeraConfiguracion] = await tx
       .insert(configuracion)
       .values({ id: 1, nombreRestaurante })
-      .onConflictDoNothing({ target: configuracion.id });
+      .onConflictDoNothing({ target: configuracion.id })
+      .returning({ id: configuracion.id });
 
     if (adminNuevo) {
       const adminHash = await Bun.password.hash(adminNuevo.clave);
@@ -134,29 +134,33 @@ export async function sembrar(db: Database, opciones: OpcionesSeed = {}) {
       });
     }
 
-    const mesasExistentes = await tx
-      .select({ id: mesas.id })
-      .from(mesas)
-      .limit(1);
+    if (esProduccion) return;
 
-    if (mesasExistentes.length === 0) {
-      await tx
-        .insert(mesas)
-        .values(MESAS_INICIALES)
-        .onConflictDoNothing({ target: mesas.numero });
-    }
+    if (primeraConfiguracion) {
+      const mesasExistentes = await tx
+        .select({ id: mesas.id })
+        .from(mesas)
+        .limit(1);
 
-    const productosExistentes = await tx
-      .select({ id: productos.id })
-      .from(productos)
-      .limit(1);
+      if (mesasExistentes.length === 0) {
+        await tx
+          .insert(mesas)
+          .values(MESAS_INICIALES)
+          .onConflictDoNothing({ target: mesas.numero });
+      }
 
-    if (productosExistentes.length === 0) {
-      await tx.insert(productos).values(PRODUCTOS_INICIALES);
+      const productosExistentes = await tx
+        .select({ id: productos.id })
+        .from(productos)
+        .limit(1);
+
+      if (productosExistentes.length === 0) {
+        await tx.insert(productos).values(PRODUCTOS_INICIALES);
+      }
     }
 
     const seedImpresoraHost = env.SEED_IMPRESORA_HOST?.trim() || "";
-    if (!esProduccion && seedImpresoraHost) {
+    if (seedImpresoraHost) {
       if (seedImpresoraHost !== "127.0.0.1") {
         throw new Error(
           "SEED_IMPRESORA_HOST solo admite 127.0.0.1 para el simulador local",
@@ -189,7 +193,11 @@ export async function sembrar(db: Database, opciones: OpcionesSeed = {}) {
           papel,
           activa: true,
         })
-        .onConflictDoNothing({ target: configuracionImpresion.id });
+        .onConflictDoUpdate({
+          target: configuracionImpresion.id,
+          set: { puerto, papel },
+          setWhere: eq(configuracionImpresion.host, seedImpresoraHost),
+        });
     }
   });
 }

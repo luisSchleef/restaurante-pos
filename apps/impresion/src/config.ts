@@ -1,3 +1,4 @@
+import { rechazarCredencialDesarrollo } from "@mesa-pos/contracts/credenciales";
 import type {
   AnchoPapelImpresion,
   PoliticaDestinoImpresion,
@@ -43,6 +44,9 @@ export function leerConfigServicio(
   const token = env.IMPRESORA_TOKEN?.trim() || "";
   if (!token) {
     throw new Error("Falta IMPRESORA_TOKEN en las variables de entorno");
+  }
+  if (env.NODE_ENV === "production") {
+    rechazarCredencialDesarrollo("IMPRESORA_TOKEN", token);
   }
   const zonaHoraria = env.TZ_LOCAL?.trim() || "America/Santiago";
   const intervaloRaw = Number(env.IMPRESION_INTERVALO_MS?.trim() || 1500);

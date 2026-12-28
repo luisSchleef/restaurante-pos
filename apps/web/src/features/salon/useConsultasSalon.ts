@@ -14,7 +14,7 @@ import {
   type PedidoPendiente,
   type Producto,
   type Usuario,
-} from "../../api/cliente";
+} from "@/api/cliente";
 import {
   filtrarProductos,
   invalidarConsultasSalon,

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { api, ErrorApi } from "../../api/cliente";
-import { manejarErrorNoAutorizado } from "../salon/useConsultasSalon";
+import { api, ErrorApi } from "@/api/cliente";
+import { manejarErrorNoAutorizado } from "@/features/salon/useConsultasSalon";
 
 export type EntregaObjetivo = {
   pedidoId: string;

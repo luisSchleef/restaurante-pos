@@ -7,8 +7,8 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import { Importe } from "../../../shared/componentes";
-import { etiquetaMesa, pesos } from "../../../shared/lib/formato";
+import { Importe } from "@/shared/componentes";
+import { etiquetaMesa, pesos } from "@/shared/lib/formato";
 
 type LineaRevision = {
   productoId: string;

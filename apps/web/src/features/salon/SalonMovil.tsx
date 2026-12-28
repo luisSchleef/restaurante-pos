@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Box, Center, Paper, Stack, Text } from "@mantine/core";
-import type { MesaSalon, Usuario } from "../../api/cliente";
-import { AnimatedContent, ModalPerfil } from "../../shared/componentes";
-import { cantidadEnBorrador } from "../../shared/lib/borradores";
-import { ModalCobro } from "../cobros";
+import type { MesaSalon, Usuario } from "@/api/cliente";
+import { AnimatedContent, ModalPerfil } from "@/shared/componentes";
+import { cantidadEnBorrador } from "@/shared/lib/borradores";
+import { ModalCobro } from "@/features/cobros";
 import type { SolicitudCopia } from "./componentes/AlertasAnulacionSalon";
 import { BarraInferiorMovil } from "./componentes/BarraInferiorMovil";
 import { CambiosPedido } from "./componentes/CambiosPedido";

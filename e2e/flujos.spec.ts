@@ -24,7 +24,9 @@ test.describe("Mesa POS E2E", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await ingresarComoMesero(page);
 
-      await page.getByRole("button", { name: new RegExp(mesa.nombre!) }).click();
+      await page
+        .getByRole("button", { name: new RegExp(mesa.nombre!) })
+        .click();
       await page
         .getByRole("button", { name: "Agregar Pollo con papas" })
         .click();
@@ -92,7 +94,9 @@ test.describe("Mesa POS E2E", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await ingresarComoMesero(page);
 
-      await page.getByRole("button", { name: new RegExp(mesa.nombre!) }).click();
+      await page
+        .getByRole("button", { name: new RegExp(mesa.nombre!) })
+        .click();
       await expect(page.getByText("2 × Pollo con papas")).toBeVisible();
 
       await page.getByRole("button", { name: "Anular", exact: true }).click();
@@ -150,7 +154,9 @@ test.describe("Mesa POS E2E", () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await ingresarComoAdmin(page);
 
-      await page.getByRole("button", { name: new RegExp(mesa.nombre!) }).click();
+      await page
+        .getByRole("button", { name: new RegExp(mesa.nombre!) })
+        .click();
       await expect(page.getByText("Verificar con cocina")).toBeVisible();
       await expect(page.getByText("Corte de red al imprimir")).toBeVisible();
 
@@ -185,7 +191,9 @@ test.describe("Mesa POS E2E", () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await ingresarComoAdmin(page);
 
-      await page.getByRole("button", { name: new RegExp(mesa.nombre!) }).click();
+      await page
+        .getByRole("button", { name: new RegExp(mesa.nombre!) })
+        .click();
       await page
         .getByRole("button", { name: "Agregar Empanada de pino" })
         .click();
@@ -216,7 +224,9 @@ test.describe("Mesa POS E2E", () => {
       await expect(page.getByRole("heading", { name: "Ventas" })).toBeVisible();
 
       await page.getByRole("button", { name: "Salón" }).click();
-      await page.getByRole("button", { name: new RegExp(mesa.nombre!) }).click();
+      await page
+        .getByRole("button", { name: new RegExp(mesa.nombre!) })
+        .click();
       await page.getByRole("button", { name: "Revisar pedido" }).click();
       await expect(page.getByText("2 × Empanada de pino")).toBeVisible();
       await expect(
@@ -258,9 +268,7 @@ test.describe("Mesa POS E2E", () => {
       await pageMesero
         .getByRole("button", { name: "Agregar Pollo con papas" })
         .click();
-      await pageMesero
-        .getByRole("button", { name: /Revisar pedido/i })
-        .click();
+      await pageMesero.getByRole("button", { name: /Revisar pedido/i }).click();
 
       // Dispositivo 2 (admin) abre la misma mesa y envía su propia ronda
       await pageAdmin
@@ -281,12 +289,8 @@ test.describe("Mesa POS E2E", () => {
         pageMesero.getByRole("button", { name: /Enviar a cocina/i }),
       ).toBeDisabled();
 
-      await pageMesero
-        .getByRole("button", { name: "Revisar cambios" })
-        .click();
-      await pageMesero
-        .getByRole("button", { name: /Revisar pedido/i })
-        .click();
+      await pageMesero.getByRole("button", { name: "Revisar cambios" }).click();
+      await pageMesero.getByRole("button", { name: /Revisar pedido/i }).click();
       await pageMesero
         .getByRole("button", { name: /Enviar a cocina/i })
         .click();
@@ -312,11 +316,7 @@ test.describe("Mesa POS E2E", () => {
     });
 
     try {
-      const mesero = await crearMeseroAislado(
-        adminApi,
-        "E2E Revocado",
-        "2468",
-      );
+      const mesero = await crearMeseroAislado(adminApi, "E2E Revocado", "2468");
       const pageMesero = await ctxMesero.newPage();
 
       // 1. Simular fallo temporal de red en /ws y /api/auth/yo (503): NO debe cerrar sesión

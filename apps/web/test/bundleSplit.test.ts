@@ -40,13 +40,15 @@ describe("división del bundle inicial y configuración de tema", () => {
   test("App y pantallas de login evitan el barrel shared/componentes para no arrastrar Modal ni EstadoCarga", async () => {
     const rutas = [
       path.join(SRC_DIR, "App.tsx"),
-      path.join(SRC_DIR, "admin", "LoginAdmin.tsx"),
-      path.join(SRC_DIR, "mesero", "LoginMesero.tsx"),
+      path.join(SRC_DIR, "features", "admin", "LoginAdmin.tsx"),
+      path.join(SRC_DIR, "features", "mesero", "LoginMesero.tsx"),
     ];
 
     for (const ruta of rutas) {
       const fuente = await readFile(ruta, "utf8");
-      expect(fuente).not.toMatch(/from\s*["']\.\.?\/shared\/componentes["']/);
+      expect(fuente).not.toMatch(
+        /from\s*["'](?:\.\.?|@)\/shared\/componentes["']/,
+      );
     }
   });
 

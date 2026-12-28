@@ -1,6 +1,6 @@
 import { Divider, Group, SimpleGrid, Skeleton, Text } from "@mantine/core";
-import type { AlertaAnulacionComanda, MesaSalon } from "../../../api/cliente";
-import { Counter, ErrorCarga } from "../../../shared/componentes";
+import type { AlertaAnulacionComanda, MesaSalon } from "@/api/cliente";
+import { Counter, ErrorCarga } from "@/shared/componentes";
 import {
   AlertasAnulacionSalon,
   type SolicitudCopia,

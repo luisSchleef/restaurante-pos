@@ -1,5 +1,5 @@
 import { Button } from "@mantine/core";
-import { api } from "../../api/cliente";
+import { api } from "@/api/cliente";
 import { Icono } from "./Icono";
 import { Modal } from "./Modal";
 

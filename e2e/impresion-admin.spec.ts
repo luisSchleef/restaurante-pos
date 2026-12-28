@@ -53,7 +53,9 @@ async function detenerHijo(proc: ChildProcess | null): Promise<void> {
   ]);
 }
 
-async function obtenerJobsSimulador(httpPort: number): Promise<
+async function obtenerJobsSimulador(
+  httpPort: number,
+): Promise<
   Array<{ id: string; text?: string; raw?: string; lines?: string[] }>
 > {
   const res = await fetch(
@@ -133,9 +135,7 @@ test.describe("Configuración de impresora ESC/POS desde /admin > Configuración
         ],
         { cwd: dirSimulador, stdio: "ignore" },
       );
-      await esperarHttp(
-        `http://127.0.0.1:${simHttpPort}/api/printers/cocina`,
-      );
+      await esperarHttp(`http://127.0.0.1:${simHttpPort}/api/printers/cocina`);
 
       // 3. Iniciar conector sin impresora configurada (como instalación nueva)
       conectorProc = spawn(
@@ -161,7 +161,9 @@ test.describe("Configuración de impresora ESC/POS desde /admin > Configuración
       const page = await ctxEscritorio.newPage();
       await page.goto("/admin");
       await page.getByLabel("Usuario").fill(E2E_ADMIN_USER);
-      await page.getByLabel("Contraseña", { exact: true }).fill(E2E_ADMIN_PASSWORD);
+      await page
+        .getByLabel("Contraseña", { exact: true })
+        .fill(E2E_ADMIN_PASSWORD);
       await page.getByRole("button", { name: "Ingresar" }).click();
       await expect(page.getByRole("heading", { name: "Salón" })).toBeVisible();
 

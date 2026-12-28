@@ -49,6 +49,7 @@
     "packages/database": {
       "name": "@mesa-pos/database",
       "dependencies": {
+        "@mesa-pos/contracts": "workspace:*",
         "drizzle-orm": "0.45.4",
         "pg": "^8.16.3",
       },

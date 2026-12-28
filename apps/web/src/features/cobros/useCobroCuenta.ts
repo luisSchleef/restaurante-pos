@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { api, ErrorApi, type MesaSalon } from "../../api/cliente";
-import { generarClave, limpiarBorrador } from "../../shared/lib/borradores";
-import type { MedioPago } from "../../shared/lib/formato";
-import { mismaCuenta } from "../pedidos/usePedido";
-import { manejarErrorNoAutorizado } from "../salon/useConsultasSalon";
+import { api, ErrorApi, type MesaSalon } from "@/api/cliente";
+import { generarClave, limpiarBorrador } from "@/shared/lib/borradores";
+import type { MedioPago } from "@/shared/lib/formato";
+import { mismaCuenta } from "@/features/pedidos/usePedido";
+import { manejarErrorNoAutorizado } from "@/features/salon/useConsultasSalon";
 
 export type DependenciasCobroCuenta = {
   cobrarCuenta: typeof api.cobrarCuenta;

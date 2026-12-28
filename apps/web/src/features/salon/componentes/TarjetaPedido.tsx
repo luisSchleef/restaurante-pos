@@ -14,15 +14,15 @@ import type {
   PedidoCuenta,
   PedidoPendiente,
   Usuario,
-} from "../../../api/cliente";
-import { Icono, TiempoEspera } from "../../../shared/componentes";
+} from "@/api/cliente";
+import { Icono, TiempoEspera } from "@/shared/componentes";
 import {
   etiquetaComanda,
   etiquetaMesa,
   horaLocal,
   pesos,
-} from "../../../shared/lib/formato";
-import type { AnulacionObjetivo } from "../../pedidos";
+} from "@/shared/lib/formato";
+import type { AnulacionObjetivo } from "@/features/pedidos";
 import {
   AccionesAnulacionIncierta,
   resumenLineasAnulacion,

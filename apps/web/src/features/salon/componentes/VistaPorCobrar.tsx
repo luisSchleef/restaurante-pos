@@ -1,5 +1,5 @@
 import { Button, Card, Group, SimpleGrid, Text, Title } from "@mantine/core";
-import type { MesaSalon } from "../../../api/cliente";
+import type { MesaSalon } from "@/api/cliente";
 import {
   AnimatedList,
   CargandoPedidos,
@@ -7,8 +7,8 @@ import {
   Icono,
   Importe,
   ListaVacia,
-} from "../../../shared/componentes";
-import { etiquetaMesa, horaLocal } from "../../../shared/lib/formato";
+} from "@/shared/componentes";
+import { etiquetaMesa, horaLocal } from "@/shared/lib/formato";
 
 export function VistaPorCobrar({
   mesas,

@@ -6,6 +6,7 @@ import {
   esCodigoPg,
   esErrorUnicoPg,
 } from "../src/compartido/errores";
+import { createKeyedQueue } from "../src/compartido/keyed-queue";
 import { formatearErrorHttp } from "../src/http/errores";
 
 function listarTs(dir: string): string[] {
@@ -117,5 +118,57 @@ describe("Arquitectura modular de apps/api/src", () => {
     expect(idempotencia).toMatch(
       /from\s+["']\.\.\/\.\.\/compartido\/errores["']/,
     );
+  });
+
+  test("createKeyedQueue serializa la misma clave, permite claves independientes y se recupera tras rechazos", async () => {
+    const enqueue = createKeyedQueue();
+    const eventos: string[] = [];
+
+    let liberarPrimera!: () => void;
+    const bloqueada = new Promise<void>((resolve) => {
+      liberarPrimera = resolve;
+    });
+
+    const primeraK1 = enqueue("k1", async () => {
+      eventos.push("k1:1:inicio");
+      await bloqueada;
+      eventos.push("k1:1:fin");
+      return "ok-1";
+    });
+
+    const segundaK1 = enqueue("k1", async () => {
+      eventos.push("k1:2:inicio");
+      return "ok-2";
+    });
+
+    const otraClave = enqueue("k2", async () => {
+      eventos.push("k2:inicio");
+      return "ok-k2";
+    });
+
+    expect(await otraClave).toBe("ok-k2");
+    expect(eventos).toEqual(["k1:1:inicio", "k2:inicio"]);
+
+    liberarPrimera();
+    expect(await Promise.all([primeraK1, segundaK1])).toEqual(["ok-1", "ok-2"]);
+    expect(eventos).toEqual([
+      "k1:1:inicio",
+      "k2:inicio",
+      "k1:1:fin",
+      "k1:2:inicio",
+    ]);
+
+    const fallida = enqueue("k1", async () => {
+      eventos.push("k1:3:fallo");
+      throw new Error("fallo controlado");
+    });
+    const recuperacion = enqueue("k1", async () => {
+      eventos.push("k1:4:ok");
+      return "recuperada";
+    });
+
+    await expect(fallida).rejects.toThrow("fallo controlado");
+    expect(await recuperacion).toBe("recuperada");
+    expect(eventos.slice(-2)).toEqual(["k1:3:fallo", "k1:4:ok"]);
   });
 });

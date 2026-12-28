@@ -114,8 +114,8 @@ describe("features/salon: límites de módulos y estructura unificada", () => {
   });
 
   test("admin no depende de mesero ni mesero de admin", () => {
-    const archivosAdmin = listarArchivosTs(join(webSrc, "admin"));
-    const archivosMesero = listarArchivosTs(join(webSrc, "mesero"));
+    const archivosAdmin = listarArchivosTs(join(webSrc, "features", "admin"));
+    const archivosMesero = listarArchivosTs(join(webSrc, "features", "mesero"));
 
     for (const archivo of archivosAdmin) {
       const contenido = readFileSync(archivo, "utf8");
@@ -128,9 +128,16 @@ describe("features/salon: límites de módulos y estructura unificada", () => {
     }
   });
 
-  test("componentes comunes unificados en español bajo shared y features/salon", () => {
+  test("estructura por funcionalidad unificada bajo features, shared, api y assets", () => {
     expect(existsSync(join(webSrc, "components"))).toBe(false);
-    expect(existsSync(join(webSrc, "mesero", "componentes"))).toBe(false);
+    expect(existsSync(join(webSrc, "admin"))).toBe(false);
+    expect(existsSync(join(webSrc, "mesero"))).toBe(false);
+    expect(existsSync(join(webSrc, "features", "admin", "AppAdmin.tsx"))).toBe(
+      true,
+    );
+    expect(
+      existsSync(join(webSrc, "features", "mesero", "AppMesero.tsx")),
+    ).toBe(true);
     expect(existsSync(join(webSrc, "shared", "componentes", "index.ts"))).toBe(
       true,
     );

@@ -1,11 +1,11 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import type { MesaSalon, Producto } from "../../api/cliente";
+import type { MesaSalon, Producto } from "@/api/cliente";
 import {
   cargarBorrador,
   generarClave,
   guardarBorrador,
   type BorradorMesa,
-} from "../../shared/lib/borradores";
+} from "@/shared/lib/borradores";
 
 export type EstadoRonda = {
   origen: MesaSalon | null;

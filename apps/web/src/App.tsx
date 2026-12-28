@@ -19,16 +19,20 @@ import { Acceso } from "./shared/componentes/Acceso";
 import { Icono } from "./shared/componentes/Icono";
 
 const AppAdmin = lazy(() =>
-  import("./admin/AppAdmin").then((m) => ({ default: m.AppAdmin })),
+  import("./features/admin/AppAdmin").then((m) => ({ default: m.AppAdmin })),
 );
 const LoginAdmin = lazy(() =>
-  import("./admin/LoginAdmin").then((m) => ({ default: m.LoginAdmin })),
+  import("./features/admin/LoginAdmin").then((m) => ({
+    default: m.LoginAdmin,
+  })),
 );
 const AppMesero = lazy(() =>
-  import("./mesero/AppMesero").then((m) => ({ default: m.AppMesero })),
+  import("./features/mesero/AppMesero").then((m) => ({ default: m.AppMesero })),
 );
 const LoginMesero = lazy(() =>
-  import("./mesero/LoginMesero").then((m) => ({ default: m.LoginMesero })),
+  import("./features/mesero/LoginMesero").then((m) => ({
+    default: m.LoginMesero,
+  })),
 );
 
 type Ruta = "inicio" | "mesero" | "admin";

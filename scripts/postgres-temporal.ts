@@ -194,7 +194,7 @@ export function construirArgsDockerPostgres(
 }
 
 export type OpcionesPostgresTemporal = {
-  prefijo: "dev" | "test" | "e2e";
+  prefijo: "test" | "e2e";
   baseDatos: string;
   usuario?: string;
   clave?: string;
@@ -426,5 +426,74 @@ export async function detenerProceso(
       // Ya terminó
     }
     await proc.exited.catch(() => undefined);
+  }
+}
+
+export type ComandoConPostgres = {
+  cmd: string[];
+  env: Record<string, string>;
+  cwd?: string;
+};
+
+export async function ejecutarConPostgresTemporal(
+  opcionesPg: Omit<OpcionesPostgresTemporal, "signal">,
+  prepararComando: (
+    pg: InstanciaPostgresTemporal,
+  ) => Promise<ComandoConPostgres> | ComandoConPostgres,
+): Promise<number> {
+  const controlador = new AbortController();
+  let interrumpido = false;
+  let pg: InstanciaPostgresTemporal | null = null;
+  let hijo: Subprocess | null = null;
+
+  const solicitarCierre = () => {
+    interrumpido = true;
+    controlador.abort();
+    if (hijo) {
+      void detenerProceso(hijo);
+    }
+  };
+
+  for (const senal of ["SIGINT", "SIGTERM"] as const) {
+    process.on(senal, solicitarCierre);
+  }
+
+  try {
+    pg = await iniciarPostgresTemporal({
+      ...opcionesPg,
+      signal: controlador.signal,
+    });
+
+    const comando = await prepararComando(pg);
+    if (controlador.signal.aborted) {
+      return 130;
+    }
+
+    hijo = Bun.spawn(comando.cmd, {
+      cwd: comando.cwd,
+      env: comando.env,
+      stdin: "inherit",
+      stdout: "inherit",
+      stderr: "inherit",
+    });
+
+    const codigo = await hijo.exited;
+    return interrumpido ? 130 : codigo;
+  } catch (err) {
+    if (interrumpido || esErrorInterrupcion(err)) {
+      return 130;
+    }
+    console.error(err instanceof Error ? err.message : String(err));
+    return 1;
+  } finally {
+    if (hijo) {
+      await detenerProceso(hijo);
+    }
+    if (pg) {
+      await pg.detener();
+    }
+    for (const senal of ["SIGINT", "SIGTERM"] as const) {
+      process.off(senal, solicitarCierre);
+    }
   }
 }

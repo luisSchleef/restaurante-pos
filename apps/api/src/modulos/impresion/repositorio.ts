@@ -34,6 +34,81 @@ const LEASE_DEFECTO_SEG = LIMITES_CONTRATO.leaseComandaDefectoSeg;
 const LEASE_MIN_SEG = LIMITES_CONTRATO.leaseComandaMinSeg;
 const LEASE_MAX_SEG = LIMITES_CONTRATO.leaseComandaMaxSeg;
 
+const CAMPOS_ESTADO_COMANDA = {
+  id: comandas.id,
+  pedidoId: comandas.pedidoId,
+  estado: comandas.estado,
+  esCopia: comandas.esCopia,
+  intentos: comandas.intentos,
+  ultimoError: comandas.ultimoError,
+};
+
+function proyectarEstadoComanda(fila: ComandaEstado): ComandaEstado {
+  return {
+    id: fila.id,
+    pedidoId: fila.pedidoId,
+    estado: fila.estado,
+    esCopia: fila.esCopia,
+    intentos: fila.intentos,
+    ultimoError: fila.ultimoError,
+  };
+}
+
+async function reconstruirLineasOriginal(
+  tx: Pick<Database, "select">,
+  pedidoId: string,
+): Promise<TrabajoComanda["lineas"]> {
+  const detalles = await tx
+    .select({
+      id: detallePedido.id,
+      nombre: detallePedido.nombreProducto,
+      cantidad: detallePedido.cantidad,
+      nota: detallePedido.nota,
+    })
+    .from(detallePedido)
+    .where(eq(detallePedido.pedidoId, pedidoId));
+  const anulacionesActivas = await tx
+    .select({ anulacion: comandas.anulacion })
+    .from(comandas)
+    .where(
+      and(
+        eq(comandas.pedidoId, pedidoId),
+        isNotNull(comandas.anulacion),
+        ne(comandas.estado, "cancelada"),
+      ),
+    )
+    .orderBy(asc(comandas.creadoEn));
+
+  // Invariante: copia_original - suma(anulaciones_no_canceladas) === detalle_pedido vigente.
+  const porLinea = new Map<
+    string,
+    { nombre: string; cantidad: number; nota: string | null }
+  >();
+  for (const d of detalles) {
+    porLinea.set(d.id, {
+      nombre: d.nombre,
+      cantidad: d.cantidad,
+      nota: d.nota,
+    });
+  }
+  for (const fila of anulacionesActivas) {
+    if (fila.anulacion?.tipo !== "parcial") continue;
+    for (const l of fila.anulacion.lineas) {
+      const existente = porLinea.get(l.lineaId);
+      if (existente) {
+        existente.cantidad += l.cantidad;
+      } else {
+        porLinea.set(l.lineaId, {
+          nombre: l.nombre,
+          cantidad: l.cantidad,
+          nota: l.nota,
+        });
+      }
+    }
+  }
+  return [...porLinea.values()];
+}
+
 export async function expirarReservasComandasVencidas(
   tx: Pick<Database, "update">,
   ahora: Date,
@@ -167,64 +242,13 @@ export async function reservarSiguienteComanda(
       })
       .where(eq(comandas.id, pendiente.id));
 
-    let lineas: TrabajoComanda["lineas"];
-    if (pendiente.anulacion) {
-      lineas = pendiente.anulacion.lineas.map(({ nombre, cantidad, nota }) => ({
-        nombre,
-        cantidad,
-        nota,
-      }));
-    } else {
-      const detalles = await tx
-        .select({
-          id: detallePedido.id,
-          nombre: detallePedido.nombreProducto,
-          cantidad: detallePedido.cantidad,
-          nota: detallePedido.nota,
-        })
-        .from(detallePedido)
-        .where(eq(detallePedido.pedidoId, pendiente.pedidoId));
-      const anulacionesActivas = await tx
-        .select({ anulacion: comandas.anulacion })
-        .from(comandas)
-        .where(
-          and(
-            eq(comandas.pedidoId, pendiente.pedidoId),
-            isNotNull(comandas.anulacion),
-            ne(comandas.estado, "cancelada"),
-          ),
-        )
-        .orderBy(asc(comandas.creadoEn));
-
-      // Invariante: copia_original - suma(anulaciones_no_canceladas) === detalle_pedido vigente.
-      const porLinea = new Map<
-        string,
-        { nombre: string; cantidad: number; nota: string | null }
-      >();
-      for (const d of detalles) {
-        porLinea.set(d.id, {
-          nombre: d.nombre,
-          cantidad: d.cantidad,
-          nota: d.nota,
-        });
-      }
-      for (const fila of anulacionesActivas) {
-        if (fila.anulacion?.tipo !== "parcial") continue;
-        for (const l of fila.anulacion.lineas) {
-          const existente = porLinea.get(l.lineaId);
-          if (existente) {
-            existente.cantidad += l.cantidad;
-          } else {
-            porLinea.set(l.lineaId, {
-              nombre: l.nombre,
-              cantidad: l.cantidad,
-              nota: l.nota,
-            });
-          }
-        }
-      }
-      lineas = [...porLinea.values()];
-    }
+    const lineas: TrabajoComanda["lineas"] = pendiente.anulacion
+      ? pendiente.anulacion.lineas.map(({ nombre, cantidad, nota }) => ({
+          nombre,
+          cantidad,
+          nota,
+        }))
+      : await reconstruirLineasOriginal(tx, pendiente.pedidoId);
 
     const [cfg] = await tx
       .select({ nombreRestaurante: configuracion.nombreRestaurante })
@@ -338,14 +362,7 @@ export async function reportarComanda(
         actualizadoEn: ahora,
       })
       .where(eq(comandas.id, fila.id))
-      .returning({
-        id: comandas.id,
-        pedidoId: comandas.pedidoId,
-        estado: comandas.estado,
-        esCopia: comandas.esCopia,
-        intentos: comandas.intentos,
-        ultimoError: comandas.ultimoError,
-      });
+      .returning(CAMPOS_ESTADO_COMANDA);
 
     if (!fila.anulacion) {
       // Un fallo previo al envío no llegó a cocina; solo se reintentan las líneas restantes.
@@ -421,14 +438,7 @@ export async function autorizarReimpresion(
       );
     }
     if (fila.estado === "pendiente") {
-      return {
-        id: fila.id,
-        pedidoId: fila.pedidoId,
-        estado: fila.estado,
-        esCopia: fila.esCopia,
-        intentos: fila.intentos,
-        ultimoError: fila.ultimoError,
-      };
+      return proyectarEstadoComanda(fila);
     }
     if (
       fila.estado === "reservada" &&
@@ -471,14 +481,7 @@ export async function autorizarReimpresion(
         actualizadoEn: ahora,
       })
       .where(eq(comandas.id, fila.id))
-      .returning({
-        id: comandas.id,
-        pedidoId: comandas.pedidoId,
-        estado: comandas.estado,
-        esCopia: comandas.esCopia,
-        intentos: comandas.intentos,
-        ultimoError: comandas.ultimoError,
-      });
+      .returning(CAMPOS_ESTADO_COMANDA);
 
     return actualizada!;
   });
@@ -517,14 +520,7 @@ export async function resolverAnulacionIncierta(
       );
     }
     if (fila.estado === "impresa") {
-      return {
-        id: fila.id,
-        pedidoId: fila.pedidoId,
-        estado: fila.estado,
-        esCopia: fila.esCopia,
-        intentos: fila.intentos,
-        ultimoError: fila.ultimoError,
-      };
+      return proyectarEstadoComanda(fila);
     }
     if (fila.estado === "cancelada") {
       throw new ErrorApi(
@@ -563,14 +559,7 @@ export async function resolverAnulacionIncierta(
         actualizadoEn: ahora,
       })
       .where(eq(comandas.id, fila.id))
-      .returning({
-        id: comandas.id,
-        pedidoId: comandas.pedidoId,
-        estado: comandas.estado,
-        esCopia: comandas.esCopia,
-        intentos: comandas.intentos,
-        ultimoError: comandas.ultimoError,
-      });
+      .returning(CAMPOS_ESTADO_COMANDA);
 
     return actualizada!;
   });

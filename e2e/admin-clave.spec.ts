@@ -95,7 +95,9 @@ test.describe("Cambio de contraseña de administración", () => {
       await page.getByRole("button", { name: "Cambiar contraseña" }).click();
       claveActiva = CLAVE_NUEVA_E2E;
 
-      await expect(page.getByRole("button", { name: "Ingresar" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Ingresar" }),
+      ).toBeVisible();
       await expect(
         otroDispositivo.getByRole("button", { name: "Ingresar" }),
       ).toBeVisible();
@@ -110,7 +112,9 @@ test.describe("Cambio de contraseña de administración", () => {
         "Usuario o contraseña incorrectos",
       );
 
-      await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE_NUEVA_E2E);
+      await page
+        .getByLabel("Contraseña", { exact: true })
+        .fill(CLAVE_NUEVA_E2E);
       await page.getByRole("button", { name: "Ingresar" }).click();
       await expect(page.getByRole("heading", { name: "Salón" })).toBeVisible();
 
@@ -146,7 +150,9 @@ test.describe("Cambio de contraseña de administración", () => {
       await expect(
         movilPage.getByRole("button", { name: "Ingresar" }),
       ).toBeVisible();
-      await expect(page.getByRole("button", { name: "Ingresar" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Ingresar" }),
+      ).toBeVisible();
 
       await movilPage.getByLabel("Usuario").fill(E2E_ADMIN_USER);
       await movilPage

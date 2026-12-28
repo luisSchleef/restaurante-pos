@@ -24,8 +24,10 @@ import {
   type SolicitudEditarMesa,
   type SolicitudEditarMesero,
   type SolicitudEditarProducto,
+  type TipoPruebaImpresion,
 } from "@mesa-pos/contracts";
 import { Elysia, t } from "elysia";
+import { createKeyedQueue } from "../../compartido/keyed-queue";
 import type { GuardiasSeguridad } from "../../compartido/seguridad";
 import { hoyEnZona, type ConfigApp } from "../../config";
 import { esquemaBody, respuestaContrato } from "../../http/contratos";
@@ -39,22 +41,17 @@ import {
   resolverAnulacionIncierta,
   type EsperadorPruebasImpresion,
 } from "../impresion";
+import { actualizarConfiguracion } from "./configuracion";
+import { cambiarClaveAdmin, validarCambioClaveAdmin } from "./credenciales";
+import { actualizarMesa, crearMesa, listarMesasAdmin } from "./mesas";
 import {
-  actualizarConfiguracion,
-  actualizarMesa,
   actualizarMesero,
-  cambiarClaveAdmin,
   cambiarPinMesero,
-  consultarVentasPorFecha,
-  crearMesa,
   crearMesero,
-  crearProducto,
-  editarProducto,
-  listarMesasAdmin,
   listarMeseros,
-  listarProductos,
-  validarCambioClaveAdmin,
-} from "./repositorio";
+} from "./meseros";
+import { crearProducto, editarProducto, listarProductos } from "./productos";
+import { consultarVentasPorFecha } from "./ventas";
 
 export function rutasAdmin(
   config: ConfigApp,
@@ -62,26 +59,27 @@ export function rutasAdmin(
   hub: HubTiempoReal,
   esperadorPruebas: EsperadorPruebasImpresion,
 ) {
-  const colasCambioClave = new Map<string, Promise<unknown>>();
+  const enColaCambioClave = createKeyedQueue();
 
-  function enColaCambioClave<T>(
-    clave: string,
-    fn: () => Promise<T>,
-  ): Promise<T> {
-    const previa = colasCambioClave.get(clave) ?? Promise.resolve();
-    const ejecucion = previa.then(fn);
-    const limpieza = ejecucion
-      .then(
-        () => undefined,
-        () => undefined,
-      )
-      .finally(() => {
-        if (colasCambioClave.get(clave) === limpieza) {
-          colasCambioClave.delete(clave);
-        }
-      });
-    colasCambioClave.set(clave, limpieza);
-    return ejecucion;
+  async function ejecutarPruebaImpresionAdmin(
+    request: Request,
+    tipo: TipoPruebaImpresion,
+  ): Promise<RespuestaPruebaImpresionAdmin> {
+    await guardias.requerirRol(request, "administrador");
+    const creada = await iniciarPruebaImpresion(config.db, {
+      tipo,
+      ahora: config.ahora(),
+      timeoutMs: config.timeoutPruebaImpresionMs,
+      politicaDestino: config.politicaDestinoImpresion,
+    });
+    const prueba = await esperadorPruebas.esperar(
+      config.db,
+      creada.id,
+      config.timeoutPruebaImpresionMs,
+      config.ahora,
+    );
+    hub.notificar("impresion");
+    return respuestaContrato<RespuestaPruebaImpresionAdmin>({ prueba });
   }
 
   return new Elysia()
@@ -361,40 +359,12 @@ export function rutasAdmin(
         ),
       },
     )
-    .post("/api/admin/impresion/probar-conexion", async ({ request }) => {
-      await guardias.requerirRol(request, "administrador");
-      const creada = await iniciarPruebaImpresion(config.db, {
-        tipo: "conexion",
-        ahora: config.ahora(),
-        timeoutMs: config.timeoutPruebaImpresionMs,
-        politicaDestino: config.politicaDestinoImpresion,
-      });
-      const prueba = await esperadorPruebas.esperar(
-        config.db,
-        creada.id,
-        config.timeoutPruebaImpresionMs,
-        config.ahora,
-      );
-      hub.notificar("impresion");
-      return respuestaContrato<RespuestaPruebaImpresionAdmin>({ prueba });
-    })
-    .post("/api/admin/impresion/ticket-prueba", async ({ request }) => {
-      await guardias.requerirRol(request, "administrador");
-      const creada = await iniciarPruebaImpresion(config.db, {
-        tipo: "ticket",
-        ahora: config.ahora(),
-        timeoutMs: config.timeoutPruebaImpresionMs,
-        politicaDestino: config.politicaDestinoImpresion,
-      });
-      const prueba = await esperadorPruebas.esperar(
-        config.db,
-        creada.id,
-        config.timeoutPruebaImpresionMs,
-        config.ahora,
-      );
-      hub.notificar("impresion");
-      return respuestaContrato<RespuestaPruebaImpresionAdmin>({ prueba });
-    })
+    .post("/api/admin/impresion/probar-conexion", ({ request }) =>
+      ejecutarPruebaImpresionAdmin(request, "conexion"),
+    )
+    .post("/api/admin/impresion/ticket-prueba", ({ request }) =>
+      ejecutarPruebaImpresionAdmin(request, "ticket"),
+    )
     .patch(
       "/api/admin/configuracion",
       async ({ body, request }) => {

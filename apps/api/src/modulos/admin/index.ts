@@ -1,18 +1,12 @@
-export { rutasAdmin } from "./rutas";
+export { actualizarConfiguracion, obtenerConfiguracion } from "./configuracion";
+export { cambiarClaveAdmin, validarCambioClaveAdmin } from "./credenciales";
+export { actualizarMesa, crearMesa, listarMesasAdmin } from "./mesas";
 export {
-  actualizarConfiguracion,
-  actualizarMesa,
   actualizarMesero,
-  cambiarClaveAdmin,
   cambiarPinMesero,
-  consultarVentasPorFecha,
-  crearMesa,
   crearMesero,
-  crearProducto,
-  editarProducto,
-  listarMesasAdmin,
   listarMeseros,
-  listarProductos,
-  obtenerConfiguracion,
-  validarCambioClaveAdmin,
-} from "./repositorio";
+} from "./meseros";
+export { crearProducto, editarProducto, listarProductos } from "./productos";
+export { rutasAdmin } from "./rutas";
+export { consultarVentasPorFecha } from "./ventas";

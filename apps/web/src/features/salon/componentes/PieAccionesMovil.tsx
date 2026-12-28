@@ -1,6 +1,6 @@
 import { Button, Group, Paper } from "@mantine/core";
-import type { MesaSalon } from "../../../api/cliente";
-import { Counter, Icono } from "../../../shared/componentes";
+import type { MesaSalon } from "@/api/cliente";
+import { Counter, Icono } from "@/shared/componentes";
 import type { PantallaMovil } from "../useNavegacionSalonMovil";
 
 export type ResumenBorradorPie = {

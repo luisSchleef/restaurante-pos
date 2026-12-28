@@ -8,10 +8,10 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import type { Producto } from "../../../api/cliente";
-import { ErrorCarga, Icono } from "../../../shared/componentes";
-import type { BorradorMesa } from "../../../shared/lib/borradores";
-import { pesos } from "../../../shared/lib/formato";
+import type { Producto } from "@/api/cliente";
+import { ErrorCarga, Icono } from "@/shared/componentes";
+import type { BorradorMesa } from "@/shared/lib/borradores";
+import { pesos } from "@/shared/lib/formato";
 
 export function EditorPedido({
   productos,

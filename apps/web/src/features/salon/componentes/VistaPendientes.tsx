@@ -1,10 +1,10 @@
-import type { PedidoPendiente, Usuario } from "../../../api/cliente";
+import type { PedidoPendiente, Usuario } from "@/api/cliente";
 import {
   AnimatedList,
   CargandoPedidos,
   ErrorCarga,
   ListaVacia,
-} from "../../../shared/componentes";
+} from "@/shared/componentes";
 import {
   TarjetaPedido,
   type AnulacionObjetivo,

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { LIMITES_CONTRATO } from "@mesa-pos/contracts";
-import { validarFormularioClaveAdmin } from "../src/admin/componentes/SeccionConfiguracion";
+import { validarFormularioClaveAdmin } from "@/features/admin/componentes/SeccionConfiguracion";
 
 describe("Validación de formulario de cambio de contraseña de administración", () => {
   test("rechaza contraseña actual vacía pero admite claves actuales mayores a 128 caracteres", () => {

@@ -1,11 +1,7 @@
 import { Box, Card, Divider, Group, Text } from "@mantine/core";
-import type { MesaSalon } from "../../../api/cliente";
-import { Icono, useTextoEspera } from "../../../shared/componentes";
-import {
-  etiquetaMesaCompleta,
-  numMesa,
-  pesos,
-} from "../../../shared/lib/formato";
+import type { MesaSalon } from "@/api/cliente";
+import { Icono, useTextoEspera } from "@/shared/componentes";
+import { etiquetaMesaCompleta, numMesa, pesos } from "@/shared/lib/formato";
 
 const ESTADOS = {
   por_entregar: { texto: "Por entregar", fondo: "var(--hot)" },

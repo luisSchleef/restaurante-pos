@@ -1,6 +1,11 @@
 import { createHmac } from "node:crypto";
 
-export const PIN_PEPPER_DEV = "mesa_pos_pin_pepper_dev";
+import {
+  CREDENCIALES_DEV,
+  rechazarCredencialDesarrollo,
+} from "@mesa-pos/contracts/credenciales";
+
+export const PIN_PEPPER_DEV: string = CREDENCIALES_DEV.PIN_PEPPER;
 export const LONGITUD_MIN_PIN_PEPPER = 16;
 
 const DOMINIO_CLAVE_PIN = "mesa-pos:pin-key-id:v1";
@@ -11,11 +16,7 @@ export function validarPinPepperProduccion(valor: string | undefined): string {
   if (!limpio) {
     throw new Error("Falta PIN_PEPPER en producción");
   }
-  if (limpio.toLowerCase() === PIN_PEPPER_DEV) {
-    throw new Error(
-      "PIN_PEPPER no puede usar una credencial de demostración en producción",
-    );
-  }
+  rechazarCredencialDesarrollo("PIN_PEPPER", limpio);
   if (limpio.length < LONGITUD_MIN_PIN_PEPPER) {
     throw new Error(
       `PIN_PEPPER debe tener al menos ${LONGITUD_MIN_PIN_PEPPER} caracteres en producción`,

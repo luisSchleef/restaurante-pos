@@ -10,6 +10,7 @@ import { LIMITES_CONTRATO } from "@mesa-pos/contracts";
 import { eq } from "@mesa-pos/database/orm";
 import {
   calcularIndicePin,
+  configuracionImpresion,
   intentosAcceso,
   mesas,
   PIN_PEPPER_DEV,
@@ -791,7 +792,7 @@ describe("API HTTP: autenticación, permisos y flujo completo", () => {
     expect(superaInt4.data.codigo).toBe("DATOS_INVALIDOS");
   });
 
-  test("sembrar exige PIN explícito válido y rechaza credenciales demo en producción sin romper desarrollo", async () => {
+  test("sembrar exige PIN explícito válido y rechaza credenciales de desarrollo en producción sin romper desarrollo", async () => {
     await dbPruebas.limpiar();
 
     await expect(
@@ -805,7 +806,7 @@ describe("API HTTP: autenticación, permisos y flujo completo", () => {
           SEED_MESERO_PIN: "4829",
         },
       }),
-    ).rejects.toThrow("demostración");
+    ).rejects.toThrow("desarrollo");
 
     await dbPruebas.limpiar();
     await expect(
@@ -827,7 +828,7 @@ describe("API HTTP: autenticación, permisos y flujo completo", () => {
           SEED_MESERO_PIN: "1111",
         },
       }),
-    ).rejects.toThrow("demostración");
+    ).rejects.toThrow("desarrollo");
     expect(await db.select().from(usuarios)).toHaveLength(0);
 
     await expect(
@@ -861,6 +862,8 @@ describe("API HTTP: autenticación, permisos y flujo completo", () => {
       },
     });
 
+    expect(await db.select().from(mesas)).toHaveLength(0);
+    expect(await db.select().from(productos)).toHaveLength(0);
     const [meseroSembrado] = await db
       .select({ pinIndice: usuarios.pinIndice })
       .from(usuarios)
@@ -899,8 +902,35 @@ describe("API HTTP: autenticación, permisos y flujo completo", () => {
     // En desarrollo local mantiene los valores por defecto sin romper el flujo local.
     await dbPruebas.limpiar();
     await sembrar(db, { env: { NODE_ENV: "development" } });
+    expect(await db.select().from(mesas)).not.toHaveLength(0);
+    expect(await db.select().from(productos)).not.toHaveLength(0);
     expect((await loginPin("1111", "10.0.0.52")).status).toBe(200);
     expect((await loginAdmin("admin", "admin1234")).status).toBe(200);
+  });
+
+  test("reiniciar desarrollo conserva los cambios y no repone los datos de ejemplo borrados", async () => {
+    await dbPruebas.limpiar();
+    const env = {
+      NODE_ENV: "development",
+      SEED_IMPRESORA_HOST: "127.0.0.1",
+      SEED_IMPRESORA_PUERTO: "9100",
+    };
+    await sembrar(db, { env });
+    await db.delete(mesas);
+    await db.delete(productos);
+    await db
+      .update(configuracionImpresion)
+      .set({ activa: false, nombre: "Barra" });
+    await sembrar(db, { env: { ...env, SEED_IMPRESORA_PUERTO: "9101" } });
+    expect(await db.select().from(mesas)).toHaveLength(0);
+    expect(await db.select().from(productos)).toHaveLength(0);
+    expect(await db.select().from(usuarios)).toHaveLength(2);
+    const [impresion] = await db.select().from(configuracionImpresion);
+    expect(impresion).toMatchObject({
+      activa: false,
+      nombre: "Barra",
+      puerto: 9101,
+    });
   });
 
   test("protección CSRF rechaza escrituras con origen externo o cross-site", async () => {
@@ -1845,7 +1875,7 @@ describe("API HTTP: autenticación, permisos y flujo completo", () => {
           PIN_PEPPER: PIN_PEPPER_DEV,
         },
       }),
-    ).rejects.toThrow("demostración");
+    ).rejects.toThrow("desarrollo");
 
     await sembrar(db, {
       env: {

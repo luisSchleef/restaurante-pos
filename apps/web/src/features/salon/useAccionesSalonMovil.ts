@@ -1,15 +1,15 @@
 import { useCallback, useEffect } from "react";
-import type { MesaSalon, Producto, Usuario } from "../../api/cliente";
-import { etiquetaMedio, etiquetaMesa, pesos } from "../../shared/lib/formato";
-import type { ControladorHistorial } from "../../shared/lib/historialMovil";
-import { useCobroCuenta } from "../cobros";
+import type { MesaSalon, Producto, Usuario } from "@/api/cliente";
+import { etiquetaMedio, etiquetaMesa, pesos } from "@/shared/lib/formato";
+import type { ControladorHistorial } from "@/shared/lib/historialMovil";
+import { useCobroCuenta } from "@/features/cobros";
 import {
   useAnulacionPedido,
   useEntregaPedido,
   useEnvioRonda,
   usePedido,
   type ControlEstadoRonda,
-} from "../pedidos";
+} from "@/features/pedidos";
 import { useAvisoSalon } from "./useConsultasSalon";
 import type { PantallaMovil } from "./useNavegacionSalonMovil";
 

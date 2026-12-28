@@ -6,18 +6,21 @@ import type {
   SolicitudLoginPin,
 } from "@mesa-pos/contracts";
 import { Elysia, type HTTPHeaders, t } from "elysia";
+import { createKeyedQueue } from "../../compartido/keyed-queue";
 import { ipCliente, type GuardiasSeguridad } from "../../compartido/seguridad";
 import type { ConfigApp } from "../../config";
 import { esquemaBody, respuestaContrato } from "../../http/contratos";
 import {
   autenticarAdmin,
   autenticarPin,
+  type IdentidadAutenticada,
+} from "./credenciales";
+import {
   crearSesionAutenticada,
   leerCookieSesion,
   revocarSesion,
   serializarCookieSesion,
   TTL_SESION_MS,
-  type IdentidadAutenticada,
 } from "./sesiones";
 
 type RespuestaSet = {
@@ -27,24 +30,7 @@ type RespuestaSet = {
 
 export function rutasAuth(config: ConfigApp, guardias: GuardiasSeguridad) {
   // Serializa intentos concurrentes por clave (tipo + IP) para cerrar ventanas de carrera durante Argon2id.
-  const colasPorClave = new Map<string, Promise<unknown>>();
-
-  function enColaPorClave<T>(clave: string, fn: () => Promise<T>): Promise<T> {
-    const previa = colasPorClave.get(clave) ?? Promise.resolve();
-    const ejecucion = previa.then(fn);
-    const limpieza = ejecucion
-      .then(
-        () => undefined,
-        () => undefined,
-      )
-      .finally(() => {
-        if (colasPorClave.get(clave) === limpieza) {
-          colasPorClave.delete(clave);
-        }
-      });
-    colasPorClave.set(clave, limpieza);
-    return ejecucion;
-  }
+  const enColaPorClave = createKeyedQueue();
 
   async function procesarIngreso(
     prefijoLimite: "pin" | "admin",

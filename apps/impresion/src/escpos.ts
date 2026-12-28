@@ -40,16 +40,23 @@ function ajustarAncho(texto: string, ancho: number): string[] {
   return filas;
 }
 
-export function formatearComanda(
-  comanda: ComandaTicket,
-  opciones: { papel?: 58 | 80; zonaHoraria?: string } = {},
-): Buffer {
-  const papel = opciones.papel ?? 80;
-  const zonaHoraria = opciones.zonaHoraria ?? "America/Santiago";
+function formatTicketDate(iso: string, zonaHoraria: string): string {
+  return new Date(iso).toLocaleString("es-CL", {
+    timeZone: zonaHoraria,
+    dateStyle: "short",
+    timeStyle: "short",
+    hour12: false,
+  });
+}
+
+function createEscPosWriter(papel: 58 | 80) {
   const columnas = papel === 80 ? 48 : 32;
   const partes: Buffer[] = [];
 
-  const cmd = (...bytes: number[]) => partes.push(Buffer.from(bytes));
+  const cmd = (...bytes: number[]) => {
+    partes.push(Buffer.from(bytes));
+  };
+
   const linea = (texto: string, grande = false) => {
     if (grande) cmd(29, 33, 17);
     const ancho = grande ? Math.floor(columnas / 2) : columnas;
@@ -58,55 +65,75 @@ export function formatearComanda(
     }
     if (grande) cmd(29, 33, 0);
   };
-  const separador = () => linea("-".repeat(columnas));
+
+  return {
+    cmd,
+    linea,
+    separador: () => linea("-".repeat(columnas)),
+    // Inicializar, código de página Windows-1252, centrar.
+    iniciarCentrado: () => cmd(27, 64, 27, 116, 16, 27, 97, 1),
+    alinearIzquierda: () => cmd(27, 97, 0),
+    // Avanzar 4 líneas y corte completo.
+    finalizarCorte: () => {
+      cmd(27, 100, 4, 29, 86, 0);
+      return Buffer.concat(partes);
+    },
+  };
+}
+
+export function formatearComanda(
+  comanda: ComandaTicket,
+  opciones: { papel?: 58 | 80; zonaHoraria?: string } = {},
+): Buffer {
+  const papel = opciones.papel ?? 80;
+  const zonaHoraria = opciones.zonaHoraria ?? "America/Santiago";
+  const writer = createEscPosWriter(papel);
 
   const mesaTexto = `MESA ${String(comanda.mesaNumero).padStart(2, "0")}`;
-  const fechaTexto = new Date(comanda.enviadoEn).toLocaleString("es-CL", {
-    timeZone: zonaHoraria,
-    dateStyle: "short",
-    timeStyle: "short",
-    hour12: false,
-  });
+  const fechaTexto = formatTicketDate(comanda.enviadoEn, zonaHoraria);
 
-  // Inicializar, código de página Windows-1252, centrar.
-  cmd(27, 64, 27, 116, 16, 27, 97, 1);
-  linea((comanda.nombreRestaurante?.trim() || "Restaurante").toUpperCase());
-  if (comanda.esCopia) linea("*** COPIA ***", true);
+  writer.iniciarCentrado();
+  writer.linea(
+    (comanda.nombreRestaurante?.trim() || "Restaurante").toUpperCase(),
+  );
+  if (comanda.esCopia) writer.linea("*** COPIA ***", true);
   if (comanda.anulacion) {
-    linea("ANULACIÓN", true);
-    linea(comanda.anulacion === "total" ? "PEDIDO COMPLETO" : "PARCIAL", true);
-    linea("NO PREPARAR ESTAS UNIDADES");
-  } else linea("COCINA", true);
-  linea(mesaTexto, true);
-  if (comanda.mesaNombre?.trim()) {
-    linea(comanda.mesaNombre, true);
+    writer.linea("ANULACIÓN", true);
+    writer.linea(
+      comanda.anulacion === "total" ? "PEDIDO COMPLETO" : "PARCIAL",
+      true,
+    );
+    writer.linea("NO PREPARAR ESTAS UNIDADES");
+  } else {
+    writer.linea("COCINA", true);
   }
-  linea(`Pedido #${comanda.numeroPedido}`);
+  writer.linea(mesaTexto, true);
+  if (comanda.mesaNombre?.trim()) {
+    writer.linea(comanda.mesaNombre, true);
+  }
+  writer.linea(`Pedido #${comanda.numeroPedido}`);
 
-  // Alinear a la izquierda para metadatos y productos.
-  cmd(27, 97, 0);
-  linea(fechaTexto);
-  linea(`Mesero: ${comanda.mesero}`);
-  separador();
+  writer.alinearIzquierda();
+  writer.linea(fechaTexto);
+  writer.linea(`Mesero: ${comanda.mesero}`);
+  writer.separador();
 
   let totalUnidades = 0;
   for (const item of comanda.lineas) {
     totalUnidades += item.cantidad;
-    cmd(27, 69, 1);
-    linea(`${item.cantidad} x ${item.nombre}`, true);
-    cmd(27, 69, 0);
+    writer.cmd(27, 69, 1);
+    writer.linea(`${item.cantidad} x ${item.nombre}`, true);
+    writer.cmd(27, 69, 0);
     if (item.nota?.trim()) {
-      linea(`* ${item.nota}`);
+      writer.linea(`* ${item.nota}`);
     }
   }
 
-  separador();
-  linea(`Total unidades: ${totalUnidades}`);
-  if (comanda.esCopia) linea("*** COPIA ***");
+  writer.separador();
+  writer.linea(`Total unidades: ${totalUnidades}`);
+  if (comanda.esCopia) writer.linea("*** COPIA ***");
 
-  // Avanzar 4 líneas y corte completo.
-  cmd(27, 100, 4, 29, 86, 0);
-  return Buffer.concat(partes);
+  return writer.finalizarCorte();
 }
 
 export function formatearTicketPrueba(datos: {
@@ -120,43 +147,23 @@ export function formatearTicketPrueba(datos: {
 }): Buffer {
   const papel = datos.papel ?? 80;
   const zonaHoraria = datos.zonaHoraria ?? "America/Santiago";
-  const columnas = papel === 80 ? 48 : 32;
-  const partes: Buffer[] = [];
+  const writer = createEscPosWriter(papel);
+  const fechaTexto = formatTicketDate(datos.fechaIso, zonaHoraria);
 
-  const cmd = (...bytes: number[]) => partes.push(Buffer.from(bytes));
-  const linea = (texto: string, grande = false) => {
-    if (grande) cmd(29, 33, 17);
-    const ancho = grande ? Math.floor(columnas / 2) : columnas;
-    for (const fila of ajustarAncho(limpiar(texto), ancho)) {
-      partes.push(Buffer.from(`${fila}\n`, "latin1"));
-    }
-    if (grande) cmd(29, 33, 0);
-  };
-  const separador = () => linea("-".repeat(columnas));
+  writer.iniciarCentrado();
+  writer.linea(
+    (datos.nombreRestaurante?.trim() || "Restaurante").toUpperCase(),
+  );
+  writer.linea("TICKET DE PRUEBA", true);
+  writer.linea(datos.nombreImpresora?.trim() || "Cocina");
 
-  const fechaTexto = new Date(datos.fechaIso).toLocaleString("es-CL", {
-    timeZone: zonaHoraria,
-    dateStyle: "short",
-    timeStyle: "short",
-    hour12: false,
-  });
+  writer.alinearIzquierda();
+  writer.separador();
+  writer.linea(`Fecha: ${fechaTexto}`);
+  writer.linea(`Destino: ${datos.host}:${datos.puerto}`);
+  writer.linea(`Papel: ${papel} mm`);
+  writer.separador();
+  writer.linea("Mesa POS · Impresora operativa");
 
-  // Inicializar, código de página Windows-1252, centrar.
-  cmd(27, 64, 27, 116, 16, 27, 97, 1);
-  linea((datos.nombreRestaurante?.trim() || "Restaurante").toUpperCase());
-  linea("TICKET DE PRUEBA", true);
-  linea(datos.nombreImpresora?.trim() || "Cocina");
-
-  // Alinear a la izquierda para los detalles técnicos.
-  cmd(27, 97, 0);
-  separador();
-  linea(`Fecha: ${fechaTexto}`);
-  linea(`Destino: ${datos.host}:${datos.puerto}`);
-  linea(`Papel: ${papel} mm`);
-  separador();
-  linea("Mesa POS · Impresora operativa");
-
-  // Avanzar 4 líneas y corte completo.
-  cmd(27, 100, 4, 29, 86, 0);
-  return Buffer.concat(partes);
+  return writer.finalizarCorte();
 }

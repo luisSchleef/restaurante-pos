@@ -2,8 +2,8 @@ import { Alert, Badge, Button, Group, Stack, Text } from "@mantine/core";
 import type {
   AlertaAnulacionComanda,
   TipoAnulacionComanda,
-} from "../../../api/cliente";
-import { etiquetaComanda, etiquetaMesa } from "../../../shared/lib/formato";
+} from "@/api/cliente";
+import { etiquetaComanda, etiquetaMesa } from "@/shared/lib/formato";
 
 export type AccionComandaIncierta = "copia" | "verificar";
 

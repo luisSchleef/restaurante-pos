@@ -1,11 +1,11 @@
 import { Group } from "@mantine/core";
-import type { CuentaDetalle, MesaSalon, Usuario } from "../../../api/cliente";
+import type { CuentaDetalle, MesaSalon, Usuario } from "@/api/cliente";
 import {
   AnimatedList,
   CargandoPedidos,
   ErrorCarga,
   Importe,
-} from "../../../shared/componentes";
+} from "@/shared/componentes";
 import {
   TarjetaPedido,
   type AnulacionObjetivo,

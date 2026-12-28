@@ -130,21 +130,21 @@ describe("cookies de sesión: lectura, prioridad y serialización", () => {
         NODE_ENV: "production",
         IMPRESORA_TOKEN: "impresion_dev_token",
       }),
-    ).toThrow("demostración");
+    ).toThrow("desarrollo");
     expect(() =>
       validarEntornoProduccion({
         NODE_ENV: "production",
         IMPRESORA_TOKEN: "tok-prod-real-987654",
         POSTGRES_PASSWORD: "mesa_pos_dev",
       }),
-    ).toThrow("demostración");
+    ).toThrow("desarrollo");
     expect(() =>
       validarEntornoProduccion({
         NODE_ENV: "production",
         IMPRESORA_TOKEN: "tok-prod-real-987654",
-        DATABASE_URL: "postgresql://mesa_pos:mesa_pos_dev@db:5432/mesa_pos",
+        DATABASE_URL: "postgresql://mesa_pos:mesa%5Fpos%5Fdev@db:5432/mesa_pos",
       }),
-    ).toThrow("demostración");
+    ).toThrow("desarrollo");
     expect(() =>
       validarEntornoProduccion({
         NODE_ENV: "production",
@@ -161,7 +161,7 @@ describe("cookies de sesión: lectura, prioridad y serialización", () => {
         POSTGRES_PASSWORD: "clave-prod-fuerte",
         PIN_PEPPER: PIN_PEPPER_DEV,
       }),
-    ).toThrow("demostración");
+    ).toThrow("desarrollo");
     expect(() =>
       validarEntornoProduccion({
         NODE_ENV: "production",

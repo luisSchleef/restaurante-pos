@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { PoliticaDestinoImpresion } from "@mesa-pos/contracts";
+import { rechazarCredencialDesarrollo } from "@mesa-pos/contracts/credenciales";
 import {
   PIN_PEPPER_DEV,
   validarPinPepperProduccion,
@@ -8,10 +9,7 @@ import {
 import {
   crearLimitadorIntentosPg,
   type LimitadorIntentos,
-} from "./modulos/auth/sesiones";
-
-const TOKENS_IMPRESION_DEMO = new Set(["impresion_dev_token"]);
-const CLAVES_POSTGRES_DEMO = new Set(["mesa_pos_dev"]);
+} from "./modulos/auth";
 
 function extraerClaveUrlDb(databaseUrl: string): string | null {
   try {
@@ -32,29 +30,14 @@ export function validarEntornoProduccion(
   if (!tokenImpresion) {
     throw new Error("Falta IMPRESORA_TOKEN en producción");
   }
-  if (TOKENS_IMPRESION_DEMO.has(tokenImpresion.toLowerCase())) {
-    throw new Error(
-      "IMPRESORA_TOKEN no puede usar una credencial de demostración en producción",
+  rechazarCredencialDesarrollo("IMPRESORA_TOKEN", tokenImpresion);
+  rechazarCredencialDesarrollo("POSTGRES_PASSWORD", env.POSTGRES_PASSWORD);
+  if (env.DATABASE_URL) {
+    rechazarCredencialDesarrollo(
+      "DATABASE_URL",
+      extraerClaveUrlDb(env.DATABASE_URL) ?? undefined,
     );
   }
-
-  const pgPass = env.POSTGRES_PASSWORD?.trim() || "";
-  if (pgPass && CLAVES_POSTGRES_DEMO.has(pgPass.toLowerCase())) {
-    throw new Error(
-      "POSTGRES_PASSWORD no puede usar una credencial de demostración en producción",
-    );
-  }
-
-  const dbUrl = env.DATABASE_URL?.trim() || "";
-  if (dbUrl) {
-    const claveUrl = extraerClaveUrlDb(dbUrl);
-    if (claveUrl && CLAVES_POSTGRES_DEMO.has(claveUrl.toLowerCase())) {
-      throw new Error(
-        "DATABASE_URL no puede usar una credencial de demostración en producción",
-      );
-    }
-  }
-
   validarPinPepperProduccion(env.PIN_PEPPER);
 }
 

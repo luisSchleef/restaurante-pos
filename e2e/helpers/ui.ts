@@ -1,9 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import {
-  E2E_ADMIN_PASSWORD,
-  E2E_ADMIN_USER,
-  E2E_MESERO_PIN,
-} from "./api";
+import { E2E_ADMIN_PASSWORD, E2E_ADMIN_USER, E2E_MESERO_PIN } from "./api";
 
 export async function ingresarComoAdmin(page: Page): Promise<void> {
   await page.goto("/admin");
@@ -23,7 +19,5 @@ export async function ingresarComoMesero(
   for (const digito of pin) {
     await teclado.getByRole("button", { name: digito, exact: true }).click();
   }
-  await expect(
-    page.getByRole("heading", { name: /Salón/i }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Salón/i })).toBeVisible();
 }

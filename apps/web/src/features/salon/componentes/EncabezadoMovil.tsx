@@ -8,8 +8,8 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import type { RefObject } from "react";
-import type { Usuario } from "../../../api/cliente";
-import { Icono } from "../../../shared/componentes";
+import type { Usuario } from "@/api/cliente";
+import { Icono } from "@/shared/componentes";
 
 export function EncabezadoMovil({
   h1Ref,

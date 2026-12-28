@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { request as playwrightRequest, type APIRequestContext } from "@playwright/test";
+import {
+  request as playwrightRequest,
+  type APIRequestContext,
+} from "@playwright/test";
 
 export const E2E_ADMIN_USER = process.env.E2E_ADMIN_USER || "admin";
 export const E2E_ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || "admin1234";

@@ -12,8 +12,10 @@
   "include": [
     "apps/api/**/*.ts",
     "apps/impresion/**/*.ts",
+    "e2e/**/*.ts",
     "packages/contracts/**/*.ts",
     "packages/database/**/*.ts",
+    "playwright.config.ts",
     "scripts/**/*.ts"
   ]
 }

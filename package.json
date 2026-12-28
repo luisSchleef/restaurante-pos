@@ -9,20 +9,23 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "build": "bun --bun --filter @mesa-pos/web build",
+    "build:web": "bun run build",
+    "db:up": "bun scripts/db-dev.ts up",
+    "db:down": "bun scripts/db-dev.ts down",
+    "db:migrate": "bun scripts/db-dev.ts migrate",
+    "db:seed": "bun scripts/db-dev.ts seed",
     "db:generate": "bun --bun --filter @mesa-pos/database generate",
     "db:check": "bun --bun --filter @mesa-pos/database check",
-    "db:migrate": "bun packages/database/src/migrate.ts",
-    "db:seed": "bun packages/database/src/seed.ts",
-    "dev": "bun --no-env-file scripts/dev.ts",
-    "build:web": "bun --bun --filter @mesa-pos/web build",
     "lint": "biome lint --error-on-warnings .",
     "lint:fix": "biome lint --write .",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "bun --no-env-file scripts/test.ts",
     "test:e2e": "bun --no-env-file scripts/test-e2e.ts",
-    "typecheck": "bunx --bun tsc --noEmit && bunx --bun tsc -p packages/contracts/tsconfig.json --noEmit && bun --bun --filter @mesa-pos/web typecheck && bunx --bun tsc -p apps/web/tsconfig.test.json --noEmit",
-    "check": "bun run lint && bun run format:check && bun run typecheck && bun run test"
+    "typecheck": "bunx --bun tsc --noEmit && bunx --bun tsc -p packages/contracts/tsconfig.json --noEmit && bun --bun --filter @mesa-pos/web typecheck",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run db:check && bun run test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

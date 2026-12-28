@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { MesaSalon, Producto } from "../../api/cliente";
-import { normalizar } from "../../shared/lib/formato";
+import type { MesaSalon, Producto } from "@/api/cliente";
+import { normalizar } from "@/shared/lib/formato";
 
 export function ordenarMesas(mesas: readonly MesaSalon[]): MesaSalon[] {
   const rango = (m: MesaSalon) =>

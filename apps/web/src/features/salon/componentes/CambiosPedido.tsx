@@ -1,5 +1,5 @@
 import { Alert, Button, Stack, Text } from "@mantine/core";
-import type { EstadoPedido } from "../../pedidos";
+import type { EstadoPedido } from "@/features/pedidos";
 
 export function CambiosPedido({
   pedido,

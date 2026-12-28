@@ -12,10 +12,10 @@
     "generate": "drizzle-kit generate",
     "check": "drizzle-kit check",
     "migrate": "bun src/migrate.ts",
-    "seed": "bun src/seed.ts",
-    "test:create": "bun src/crear-test-db.ts"
+    "seed": "bun src/seed.ts"
   },
   "dependencies": {
+    "@mesa-pos/contracts": "workspace:*",
     "drizzle-orm": "0.45.4",
     "pg": "^8.16.3"
   },

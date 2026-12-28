@@ -1,20 +1,23 @@
 import {
-  parsearRespuestaErrorApi,
   validarDestinoImpresion,
   type PoliticaDestinoImpresion,
-  type RespuestaReportarComanda,
-  type RespuestaReportarPruebaImpresion,
-  type RespuestaSiguienteComanda,
   type RespuestaSincronizarConector,
   type ResultadoReporteComanda,
   type SolicitudReportarComanda,
-  type SolicitudReportarPruebaImpresion,
   type SolicitudSiguienteComanda,
   type TrabajoPruebaImpresion,
 } from "@mesa-pos/contracts";
+import {
+  reportarResultadoComandaApi,
+  reportarResultadoPruebaApi,
+  reservarSiguienteComandaApi,
+  sincronizarConApi,
+} from "./api-client";
 import type { ConfigDestino } from "./config";
 import { formatearComanda, formatearTicketPrueba } from "./escpos";
 import { crearDestinoTcp, type DestinoImpresion } from "./transporte";
+
+export { sincronizarConApi };
 
 export type OpcionesWorker = {
   apiUrl: string;
@@ -54,39 +57,6 @@ export type ResultadoCiclo =
       error?: string;
     };
 
-function headersConector(token: string) {
-  return {
-    authorization: `Bearer ${token}`,
-    "content-type": "application/json",
-    "x-mesa-anulaciones": "1",
-  };
-}
-
-export async function sincronizarConApi(opciones: {
-  apiUrl: string;
-  token: string;
-  fetchFn?: typeof fetch;
-}): Promise<RespuestaSincronizarConector> {
-  const base = opciones.apiUrl.replace(/\/+$/, "");
-  const fetchFn = opciones.fetchFn ?? fetch;
-
-  const res = await fetchFn(`${base}/api/impresion/sincronizar`, {
-    method: "POST",
-    headers: headersConector(opciones.token),
-    body: JSON.stringify({}),
-    signal: AbortSignal.timeout(8000),
-  });
-
-  if (!res.ok) {
-    const cuerpo = parsearRespuestaErrorApi(await res.json().catch(() => null));
-    throw new Error(
-      cuerpo?.error || `Error al sincronizar conector (HTTP ${res.status})`,
-    );
-  }
-
-  return (await res.json()) as RespuestaSincronizarConector;
-}
-
 export async function ejecutarPruebaImpresion(
   prueba: TrabajoPruebaImpresion,
   opciones: {
@@ -98,8 +68,6 @@ export async function ejecutarPruebaImpresion(
     crearDestino?: OpcionesServicioDinamico["crearDestino"];
   },
 ): Promise<{ ok: boolean; mensaje: string }> {
-  const base = opciones.apiUrl.replace(/\/+$/, "");
-  const fetchFn = opciones.fetchFn ?? fetch;
   const validacion = validarDestinoImpresion(
     prueba.host,
     prueba.puerto,
@@ -160,33 +128,14 @@ export async function ejecutarPruebaImpresion(
     }
   }
 
-  const solicitudReporte: SolicitudReportarPruebaImpresion = {
-    ok: resultado.ok,
-    mensaje: resultado.mensaje,
-  };
-
-  const resRep = await fetchFn(
-    `${base}/api/impresion/pruebas/${encodeURIComponent(prueba.id)}/resultado`,
+  const { prueba: confirmada } = await reportarResultadoPruebaApi(
+    opciones,
+    prueba.id,
     {
-      method: "POST",
-      headers: headersConector(opciones.token),
-      body: JSON.stringify(solicitudReporte),
-      signal: AbortSignal.timeout(8000),
+      ok: resultado.ok,
+      mensaje: resultado.mensaje,
     },
   );
-
-  if (!resRep.ok) {
-    const cuerpo = parsearRespuestaErrorApi(
-      await resRep.json().catch(() => null),
-    );
-    throw new Error(
-      cuerpo?.error ||
-        `No se pudo reportar resultado de prueba (HTTP ${resRep.status})`,
-    );
-  }
-
-  const { prueba: confirmada } =
-    (await resRep.json()) as RespuestaReportarPruebaImpresion;
   return {
     ok: confirmada.ok,
     mensaje: confirmada.mensaje ?? resultado.mensaje,
@@ -196,30 +145,13 @@ export async function ejecutarPruebaImpresion(
 export async function procesarSiguiente(
   opciones: OpcionesWorker,
 ): Promise<ResultadoCiclo> {
-  const base = opciones.apiUrl.replace(/\/+$/, "");
-  const fetchFn = opciones.fetchFn ?? fetch;
-  const headers = headersConector(opciones.token);
-
   const solicitudSiguiente: SolicitudSiguienteComanda = opciones.leaseSegundos
     ? { leaseSegundos: opciones.leaseSegundos }
     : {};
-  const resSig = await fetchFn(`${base}/api/impresion/siguiente`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(solicitudSiguiente),
-    signal: AbortSignal.timeout(8000),
-  });
-
-  if (!resSig.ok) {
-    const cuerpo = parsearRespuestaErrorApi(
-      await resSig.json().catch(() => null),
-    );
-    throw new Error(
-      cuerpo?.error || `Error al consultar cola (HTTP ${resSig.status})`,
-    );
-  }
-
-  const { comanda } = (await resSig.json()) as RespuestaSiguienteComanda;
+  const { comanda } = await reservarSiguienteComandaApi(
+    opciones,
+    solicitudSiguiente,
+  );
   if (!comanda) return { procesada: false };
 
   const bytes = formatearComanda(comanda, {
@@ -233,27 +165,11 @@ export async function procesarSiguiente(
     resultado: envio.resultado,
     ...(envio.error ? { error: envio.error } : {}),
   };
-  const resRep = await fetchFn(
-    `${base}/api/impresion/${encodeURIComponent(comanda.id)}/resultado`,
-    {
-      method: "POST",
-      headers,
-      body: JSON.stringify(solicitudReporte),
-      signal: AbortSignal.timeout(8000),
-    },
+  const { comanda: confirmada } = await reportarResultadoComandaApi(
+    opciones,
+    comanda.id,
+    solicitudReporte,
   );
-
-  if (!resRep.ok) {
-    const cuerpo = parsearRespuestaErrorApi(
-      await resRep.json().catch(() => null),
-    );
-    throw new Error(
-      cuerpo?.error || `No se pudo confirmar resultado (HTTP ${resRep.status})`,
-    );
-  }
-
-  const { comanda: confirmada } =
-    (await resRep.json()) as RespuestaReportarComanda;
 
   return {
     procesada: true,
@@ -279,49 +195,56 @@ function esperar(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+function calcularBackoffMs(
+  intervaloMs: number,
+  fallosConsecutivos: number,
+  maxMs: number,
+): number {
+  return Math.min(maxMs, intervaloMs * 2 ** fallosConsecutivos);
+}
+
 function resolverDestinoEfectivo(
   sync: RespuestaSincronizarConector,
   politicaDestino: PoliticaDestinoImpresion,
 ):
   | { estado: "activo"; destino: ConfigDestino }
   | { estado: "inactivo"; motivo: string } {
-  if (sync.configuracion !== null) {
-    if (!sync.configuracion.activa) {
-      return {
-        estado: "inactivo",
-        motivo: "Impresión desactivada desde administración",
-      };
-    }
-    if (!sync.configuracion.host) {
-      return {
-        estado: "inactivo",
-        motivo: "Impresión sin dirección IP configurada",
-      };
-    }
-    const validacion = validarDestinoImpresion(
-      sync.configuracion.host,
-      sync.configuracion.puerto,
-      politicaDestino,
-    );
-    if (!validacion.ok) {
-      return {
-        estado: "inactivo",
-        motivo: `Destino configurado rechazado por política local: ${validacion.error}`,
-      };
-    }
+  if (sync.configuracion === null) {
     return {
-      estado: "activo",
-      destino: {
-        host: validacion.host,
-        port: validacion.puerto,
-        papel: sync.configuracion.papel,
-      },
+      estado: "inactivo",
+      motivo: "Esperando configuración de impresora desde /admin",
     };
   }
-
+  if (!sync.configuracion.activa) {
+    return {
+      estado: "inactivo",
+      motivo: "Impresión desactivada desde administración",
+    };
+  }
+  if (!sync.configuracion.host) {
+    return {
+      estado: "inactivo",
+      motivo: "Impresión sin dirección IP configurada",
+    };
+  }
+  const validacion = validarDestinoImpresion(
+    sync.configuracion.host,
+    sync.configuracion.puerto,
+    politicaDestino,
+  );
+  if (!validacion.ok) {
+    return {
+      estado: "inactivo",
+      motivo: `Destino configurado rechazado por política local: ${validacion.error}`,
+    };
+  }
   return {
-    estado: "inactivo",
-    motivo: "Esperando configuración de impresora desde /admin",
+    estado: "activo",
+    destino: {
+      host: validacion.host,
+      port: validacion.puerto,
+      papel: sync.configuracion.papel,
+    },
   };
 }
 
@@ -338,34 +261,49 @@ export async function ejecutarServicioImpresion(
   const log = opciones.log ?? console.log;
   let fallosConsecutivos = 0;
 
+  async function manejarResultadoCiclo(
+    ciclo: ResultadoCiclo,
+    maxBackoffMs: number,
+  ): Promise<void> {
+    if (!ciclo.procesada) {
+      fallosConsecutivos = 0;
+      await esperar(intervaloMs, opciones.signal);
+      return;
+    }
+
+    if (ciclo.resultado === "impresa") {
+      fallosConsecutivos = 0;
+      log(`Comanda ${ciclo.comandaId} impresa`);
+      return;
+    }
+
+    fallosConsecutivos++;
+    log(
+      `Comanda ${ciclo.comandaId}: ${ciclo.resultado}${ciclo.error ? ` (${ciclo.error})` : ""}`,
+    );
+    await esperar(
+      calcularBackoffMs(intervaloMs, fallosConsecutivos, maxBackoffMs),
+      opciones.signal,
+    );
+  }
+
+  async function manejarErrorCiclo(err: unknown): Promise<void> {
+    fallosConsecutivos++;
+    const msg = err instanceof Error ? err.message : String(err);
+    log(`Error de ciclo de impresión: ${msg}`);
+    await esperar(
+      calcularBackoffMs(intervaloMs, fallosConsecutivos, 15_000),
+      opciones.signal,
+    );
+  }
+
   if ("destino" in opciones) {
     while (!opciones.signal?.aborted) {
       try {
         const ciclo = await procesarSiguiente(opciones);
-        if (!ciclo.procesada) {
-          fallosConsecutivos = 0;
-          await esperar(intervaloMs, opciones.signal);
-          continue;
-        }
-
-        if (ciclo.resultado === "impresa") {
-          fallosConsecutivos = 0;
-          log(`Comanda ${ciclo.comandaId} impresa`);
-          continue;
-        }
-
-        fallosConsecutivos++;
-        log(
-          `Comanda ${ciclo.comandaId}: ${ciclo.resultado}${ciclo.error ? ` (${ciclo.error})` : ""}`,
-        );
-        const espera = Math.min(15_000, intervaloMs * 2 ** fallosConsecutivos);
-        await esperar(espera, opciones.signal);
+        await manejarResultadoCiclo(ciclo, 15_000);
       } catch (err) {
-        fallosConsecutivos++;
-        const msg = err instanceof Error ? err.message : String(err);
-        log(`Error de ciclo de impresión: ${msg}`);
-        const espera = Math.min(15_000, intervaloMs * 2 ** fallosConsecutivos);
-        await esperar(espera, opciones.signal);
+        await manejarErrorCiclo(err);
       }
     }
     return;
@@ -434,30 +372,9 @@ export async function ejecutarServicioImpresion(
         fetchFn: opciones.fetchFn,
       });
 
-      if (!ciclo.procesada) {
-        fallosConsecutivos = 0;
-        await esperar(intervaloMs, opciones.signal);
-        continue;
-      }
-
-      if (ciclo.resultado === "impresa") {
-        fallosConsecutivos = 0;
-        log(`Comanda ${ciclo.comandaId} impresa`);
-        continue;
-      }
-
-      fallosConsecutivos++;
-      log(
-        `Comanda ${ciclo.comandaId}: ${ciclo.resultado}${ciclo.error ? ` (${ciclo.error})` : ""}`,
-      );
-      const espera = Math.min(5_000, intervaloMs * 2 ** fallosConsecutivos);
-      await esperar(espera, opciones.signal);
+      await manejarResultadoCiclo(ciclo, 5_000);
     } catch (err) {
-      fallosConsecutivos++;
-      const msg = err instanceof Error ? err.message : String(err);
-      log(`Error de ciclo de impresión: ${msg}`);
-      const espera = Math.min(15_000, intervaloMs * 2 ** fallosConsecutivos);
-      await esperar(espera, opciones.signal);
+      await manejarErrorCiclo(err);
     }
   }
 }

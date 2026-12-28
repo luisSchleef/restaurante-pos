@@ -13,11 +13,11 @@ import type { GuardiasSeguridad } from "../../compartido/seguridad";
 import type { ConfigApp } from "../../config";
 import { esquemaBody, respuestaContrato } from "../../http/contratos";
 import type { HubTiempoReal } from "../../http/websocket";
+import { sincronizarConectorImpresion } from "./configuracion";
 import {
   reportarPruebaImpresion,
-  sincronizarConectorImpresion,
   type EsperadorPruebasImpresion,
-} from "./configuracion";
+} from "./pruebas";
 import { reportarComanda, reservarSiguienteComanda } from "./repositorio";
 
 export function rutasImpresion(

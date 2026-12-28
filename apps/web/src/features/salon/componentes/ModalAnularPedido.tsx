@@ -9,8 +9,8 @@ import {
 } from "@mantine/core";
 import type { CantidadAnulada } from "@mesa-pos/contracts";
 import { useState } from "react";
-import { Icono, Modal } from "../../../shared/componentes";
-import { etiquetaMesa, pesos } from "../../../shared/lib/formato";
+import { Icono, Modal } from "@/shared/componentes";
+import { etiquetaMesa, pesos } from "@/shared/lib/formato";
 import type { AnulacionObjetivo } from "./TarjetaPedido";
 
 type Props = {

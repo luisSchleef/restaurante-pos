@@ -1,12 +1,12 @@
 import { Alert, Button, Group, Radio, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
-import { Modal } from "../../../shared/componentes";
+import { Modal } from "@/shared/componentes";
 import {
   etiquetaMesa,
   MEDIOS_PAGO,
   pesos,
   type MedioPago,
-} from "../../../shared/lib/formato";
+} from "@/shared/lib/formato";
 
 export function ModalCobro({
   abierto,

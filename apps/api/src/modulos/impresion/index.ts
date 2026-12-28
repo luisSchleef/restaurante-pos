@@ -1,4 +1,17 @@
-export { rutasImpresion } from "./rutas";
+export {
+  actualizarConfiguracionImpresion,
+  obtenerEstadoImpresionAdmin,
+  sincronizarConectorImpresion,
+  UMBRAL_CONECTOR_CONECTADO_MS,
+} from "./configuracion";
+export {
+  crearEsperadorPruebasImpresion,
+  expirarPruebaSiSigueActiva,
+  iniciarPruebaImpresion,
+  obtenerPruebaImpresion,
+  reportarPruebaImpresion,
+  type EsperadorPruebasImpresion,
+} from "./pruebas";
 export {
   autorizarReimpresion,
   reportarComanda,
@@ -8,15 +21,4 @@ export {
   type ResultadoReporteComanda,
   type TrabajoComanda,
 } from "./repositorio";
-export {
-  actualizarConfiguracionImpresion,
-  crearEsperadorPruebasImpresion,
-  expirarPruebaSiSigueActiva,
-  iniciarPruebaImpresion,
-  obtenerEstadoImpresionAdmin,
-  obtenerPruebaImpresion,
-  reportarPruebaImpresion,
-  sincronizarConectorImpresion,
-  UMBRAL_CONECTOR_CONECTADO_MS,
-  type EsperadorPruebasImpresion,
-} from "./configuracion";
+export { rutasImpresion } from "./rutas";

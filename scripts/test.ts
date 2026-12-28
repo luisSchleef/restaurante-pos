@@ -1,11 +1,7 @@
 import path from "node:path";
-import type { Subprocess } from "bun";
 import {
   construirEntornoAislado,
-  detenerProceso,
-  esErrorInterrupcion,
-  iniciarPostgresTemporal,
-  type InstanciaPostgresTemporal,
+  ejecutarConPostgresTemporal,
 } from "./postgres-temporal";
 
 const RAIZ_REPO = path.resolve(import.meta.dir, "..");
@@ -32,67 +28,29 @@ export function construirEntornoTest(
 }
 
 async function ejecutarPruebas(argsExtra: string[]): Promise<number> {
-  const controlador = new AbortController();
-  let interrumpido = false;
-  let pg: InstanciaPostgresTemporal | null = null;
-  let hijo: Subprocess | null = null;
+  const argumentos =
+    argsExtra.length > 0 ? argsExtra : RUTAS_PRUEBAS_POR_DEFECTO;
 
-  const solicitarCierre = () => {
-    interrumpido = true;
-    controlador.abort();
-    if (hijo) {
-      void detenerProceso(hijo);
-    }
-  };
-
-  for (const senal of ["SIGINT", "SIGTERM"] as const) {
-    process.on(senal, solicitarCierre);
-  }
-
-  try {
-    pg = await iniciarPostgresTemporal({
+  return ejecutarConPostgresTemporal(
+    {
       prefijo: "test",
       baseDatos: "mesa_pos_test",
       usuario: "mesa_pos_test",
       clave: "mesa_pos_test",
-      signal: controlador.signal,
-    });
-
-    const envTest = construirEntornoTest(pg.url, process.env);
-    const argumentos =
-      argsExtra.length > 0 ? argsExtra : RUTAS_PRUEBAS_POR_DEFECTO;
-
-    hijo = Bun.spawn(
-      ["bun", "--no-env-file", "test", "--timeout", "30000", ...argumentos],
-      {
-        cwd: RAIZ_REPO,
-        env: envTest,
-        stdin: "inherit",
-        stdout: "inherit",
-        stderr: "inherit",
-      },
-    );
-
-    const codigo = await hijo.exited;
-    if (interrumpido) return 130;
-    return codigo;
-  } catch (err) {
-    if (interrumpido || esErrorInterrupcion(err)) {
-      return 130;
-    }
-    console.error(err instanceof Error ? err.message : String(err));
-    return 1;
-  } finally {
-    if (hijo) {
-      await detenerProceso(hijo);
-    }
-    if (pg) {
-      await pg.detener();
-    }
-    for (const senal of ["SIGINT", "SIGTERM"] as const) {
-      process.off(senal, solicitarCierre);
-    }
-  }
+    },
+    (pg) => ({
+      cmd: [
+        "bun",
+        "--no-env-file",
+        "test",
+        "--timeout",
+        "30000",
+        ...argumentos,
+      ],
+      cwd: RAIZ_REPO,
+      env: construirEntornoTest(pg.url, process.env),
+    }),
+  );
 }
 
 if (import.meta.main) {

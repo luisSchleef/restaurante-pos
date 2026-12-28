@@ -4,31 +4,6 @@ Mesa POS es un punto de venta para restaurantes pequeños. Los meseros toman ped
 
 <img width="1280" height="890" alt="Vista del salón" src="https://github.com/user-attachments/assets/4c7c5375-856c-4fb2-9cff-37461b6051f8" />
 
-[Demostración rápida](#demostración-rápida) · [Producción](#producción) · [Impresión en cocina](#impresión-en-cocina) · [Desarrollo](#desarrollo) · [Pruebas](#pruebas) · [Licencia MIT](LICENSE)
-
-## Demostración rápida
-
-**Requisitos:** Linux de 64 bits (Intel o AMD) y Docker con Docker Compose.
-
-Abre una terminal en una carpeta vacía y ejecuta el siguiente comando. No necesitas clonar el repositorio ni configurar variables de entorno.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | docker compose -f - up -d
-```
-
-
-| Vista | Dirección local | Acceso |
-| --- | --- | --- |
-| Mesero | `http://localhost:8096/mesero` | PIN `1111` |
-| Administración | `http://localhost:8096/admin` | Usuario `admin`, contraseña `admin1234` |
-| Simulador de cocina | `http://localhost:9180/` | Sin contraseña |
-
-Para usar ambos roles a la vez, abre uno en una ventana privada. Mesero y Administración comparten la sesión del navegador.
-
-1. En **Mesero**, elige una mesa libre, agrega productos y pulsa **Revisar pedido** y **Enviar a cocina**.
-2. Busca el ticket en el **Simulador de cocina**. En **Administración**, la mesa aparecerá como **Por entregar**.
-3. Vuelve a la mesa en **Mesero**, pulsa **Marcar entregado** y luego **Cobrar**. Al confirmar el pago, la mesa queda libre y el cobro aparece en **Ventas**.
-
 Mesa POS registra pagos en efectivo, débito y transferencia. Los pagos con tarjeta se procesan en un terminal externo.
 
 <details>
@@ -38,23 +13,75 @@ Mesa POS registra pagos en efectivo, débito y transferencia. Los pagos con tarj
 
 </details>
 
-### Acceso desde la red local
+[Desarrollo](#desarrollo) · [Pruebas](#pruebas) · [Producción](#producción) · [Mantenimiento](#mantenimiento) · [Impresión en cocina](#impresión-en-cocina) · [Licencia MIT](LICENSE)
 
-Por defecto, la demo solo acepta conexiones desde el propio equipo. Para abrirla desde otro dispositivo, sustituye `192.168.1.50` por la IP local del servidor y usa esa IP en lugar de `localhost` en las direcciones de la tabla.
+## Desarrollo
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | DEMO_BIND_HOST=192.168.1.50 docker compose -f - up -d
-```
-
-Si un puerto está ocupado, añade `DEMO_PORT=18096` para la web o `DEMO_SIMULADOR_PORT=19180` para el visor justo antes de `docker compose`.
-
-### Detener la demo
-
-**Al detener la demo se borran los pedidos y los tickets.** Al volver a iniciarla tendrás los datos de ejemplo.
+Necesitas Git, Bun 1.5.0 y Docker con Compose en ejecución. El archivo `.env` es opcional.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | docker compose -f - down
+git clone https://github.com/luisSchleef/restaurante-pos.git
+cd restaurante-pos
+bun install --frozen-lockfile
+bun run dev
 ```
+
+| Vista | Dirección local | Acceso predeterminado |
+| --- | --- | --- |
+| Mesero | `http://127.0.0.1:5173/mesero` | PIN `1111` |
+| Administración | `http://127.0.0.1:5173/admin` | Usuario `admin`, contraseña `admin1234` |
+| Simulador de cocina | `http://127.0.0.1:9180/` | Sin contraseña |
+
+Para usar ambos roles a la vez, abre uno en una ventana privada. Mesero y Administración comparten la sesión del navegador.
+
+El primer arranque crea las cuentas, mesas y productos de ejemplo. Al cerrar el entorno, PostgreSQL se detiene y conserva los datos en el volumen `mesa-pos-dev_mesa-pos-data`, separado de producción.
+
+Con el entorno en marcha, puedes conectarte a PostgreSQL en `127.0.0.1:5434`. Usa `POSTGRES_PORT` para cambiar el puerto. El nombre de la base, el usuario y la contraseña se fijan al crear el volumen. Cambiar esos valores en `.env` no modifica una base existente.
+
+Para personalizar el entorno, copia la plantilla una sola vez.
+
+```sh
+cp -n .env.example .env
+```
+
+Cada instalación usa su propio `.env`. Desarrollo y producción comparten los nombres de las variables de PostgreSQL, la zona horaria, las credenciales y el intervalo de impresión. Git ignora el archivo y las variables de la terminal tienen prioridad.
+
+En desarrollo solo se imprime en el simulador. Para cambiar el puerto de la web o probar tickets de 58 mm, ajusta `WEB_PORT` o `IMPRESORA_PAPEL=58` y reinicia el entorno.
+
+### Estructura del proyecto
+
+| Directorio | Contenido |
+| --- | --- |
+| [apps/web](apps/web) | Vistas de mesero y administración |
+| [apps/api](apps/api) | API y eventos en tiempo real |
+| [apps/impresion](apps/impresion) | Conector de impresoras ESC/POS |
+| [packages/database](packages/database) | Esquema, migraciones y datos iniciales de PostgreSQL |
+| [packages/contracts](packages/contracts) | Tipos y validaciones compartidas |
+| [scripts](scripts) | Automatización de desarrollo y pruebas |
+| [e2e](e2e) | Pruebas de extremo a extremo |
+
+### Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `bun run dev` | Inicia PostgreSQL local (`mesa-pos-dev`), migraciones, datos iniciales, API, web y simulador de cocina |
+| `bun run db:up` | Inicia el PostgreSQL persistente de desarrollo (`mesa-pos-dev`, puerto `5434`) y permite conservar el servicio independiente de `dev` |
+| `bun run db:down` | Detiene el PostgreSQL de desarrollo conservando el volumen y sus datos |
+| `bun run db:migrate` | Aplica las migraciones en el PostgreSQL local (requiere `db:up`) |
+| `bun run db:seed` | Carga las cuentas, mesas y productos iniciales en el PostgreSQL local (requiere `db:up`) |
+| `bun run build` | Compila la aplicación web |
+
+### Pruebas
+
+Mantén Docker activo para que las pruebas puedan crear sus bases de datos temporales.
+
+| Comando | Qué comprueba |
+| --- | --- |
+| `bun run check` | Lint, formato, tipos, migraciones (`db:check`) y pruebas unitarias y de integración |
+| `bun run test` | Pruebas unitarias y de integración con PostgreSQL temporal aislado |
+| `bun run test:e2e` | Flujos en el navegador, incluida la impresión simulada |
+
+Si Playwright no tiene Chromium instalado, ejecuta `bunx --bun playwright install chromium` o define `PLAYWRIGHT_BROWSER_PATH` con la ruta de un navegador compatible.
 
 ## Producción
 
@@ -70,12 +97,14 @@ cp -n .env.example .env
 chmod 600 .env
 ```
 
-Completa `.env` antes del primer arranque.
+Completa el `.env` del servidor antes del primer arranque. Usa secretos propios de producción y deja los ajustes de desarrollo local con sus valores predeterminados.
 
 - Define `APP_IMAGE=ghcr.io/luisschleef/mesa-pos:v1.0.1` con la misma etiqueta que usaste en `VERSION`. Sustituye la línea de ejemplo si indica otra versión.
 - Ejecuta `openssl rand -hex 24` tres veces. Usa un valor distinto para `POSTGRES_PASSWORD`, `IMPRESORA_TOKEN` y `PIN_PEPPER`. La API requiere el token incluso sin impresora.
 - Define el origen público en `ALLOWED_ORIGINS`, por ejemplo `https://mesa.tudominio.com`.
-- Elige una contraseña de administración (`SEED_ADMIN_PASSWORD`) y un PIN de cuatro dígitos para el primer mesero (`SEED_MESERO_PIN`). Solo se usan al crear las cuentas. Las credenciales de la demo se rechazan en producción.
+- Elige una contraseña de administración (`SEED_ADMIN_PASSWORD`) y un PIN de cuatro dígitos para el primer mesero (`SEED_MESERO_PIN`). Solo se usan al crear las cuentas.
+
+Producción rechaza las credenciales predeterminadas de desarrollo. Usa valores distintos en cada instalación, ya que el servidor no puede comparar su configuración con la de otro equipo.
 
 ```sh
 docker compose up -d --no-build --wait
@@ -83,6 +112,8 @@ curl -fsS http://127.0.0.1:8096/api/salud
 ```
 
 La API debe responder `{"ok":true}`. Publica la aplicación detrás de un proxy HTTPS con soporte para WebSocket en `/ws`. Consulta el [ejemplo de Caddy](deploy/Caddyfile.example).
+
+Antes de tomar pedidos, entra en **Administración** y configura **Mesas** y **Productos**.
 
 ### Mantenimiento
 
@@ -146,7 +177,7 @@ Si falla la impresión, ejecuta `docker compose --profile impresion logs --tail=
 
 ## Impresión en cocina
 
-Conecta una impresora ESC/POS de 58 u 80 mm a la red del restaurante y reserva su IP en el router. Ejecuta el conector en **un solo equipo** con acceso a la impresora. En la demo y en desarrollo solo se puede imprimir en el simulador.
+Conecta una impresora ESC/POS de 58 u 80 mm a la red del restaurante y reserva su IP en el router. Ejecuta el conector en **un solo equipo** con acceso a la impresora. En desarrollo solo se puede imprimir en el simulador.
 
 **Si el servidor tiene acceso a la impresora**, activa el perfil de impresión en el servidor.
 
@@ -167,54 +198,3 @@ Termina la configuración en **Administración → Configuración → Impresión
 3. Selecciona **Activar impresión de comandas** y guarda los cambios.
 
 **Pausar la impresión conserva la cola.** Al reactivarla se imprimen las comandas pendientes. Si una figura como «Incierta», comprueba en cocina si salió en papel antes de autorizar otra copia.
-
-## Desarrollo
-
-Necesitas Git, Bun 1.5.0 y Docker en ejecución. No necesitas `.env`.
-
-```sh
-git clone https://github.com/luisSchleef/restaurante-pos.git
-cd restaurante-pos
-bun install --frozen-lockfile
-bun run dev
-```
-
-Cuando el entorno esté listo, usa las [credenciales de la demo](#demostración-rápida) en estas direcciones locales.
-
-- Mesero en `http://127.0.0.1:5173/mesero`
-- Administración en `http://127.0.0.1:5173/admin`
-- Simulador de cocina en `http://127.0.0.1:9180/`
-
-`Ctrl+C` detiene los servicios y elimina la base temporal.
-
-Si hay puertos ocupados, ajusta `DEV_WEB_PORT`, `DEV_API_PORT`, `DEV_SIMULADOR_HTTP_PORT` o `DEV_SIMULADOR_TCP_PORT`. Por ejemplo, `DEV_WEB_PORT=5174 bun run dev`.
-
-Para probar tus cambios en Docker, compila la demo localmente.
-
-```sh
-docker compose -f compose.demo.yml -f compose.demo.build.yml up --build
-```
-
-### Estructura del proyecto
-
-| Directorio | Contenido |
-| --- | --- |
-| [apps/web](apps/web) | Vistas de mesero y administración |
-| [apps/api](apps/api) | API y eventos en tiempo real |
-| [apps/impresion](apps/impresion) | Conector de impresoras ESC/POS |
-| [packages/database](packages/database) | Esquema, migraciones y datos iniciales de PostgreSQL |
-| [packages/contracts](packages/contracts) | Tipos y validaciones compartidas |
-| [scripts](scripts) | Automatización de desarrollo y pruebas |
-| [e2e](e2e) | Pruebas de extremo a extremo |
-
-### Pruebas
-
-Mantén Docker activo para que las pruebas puedan crear sus bases de datos temporales.
-
-| Comando | Qué comprueba |
-| --- | --- |
-| `bun run check` | Lint, formato, tipos y pruebas unitarias y de integración |
-| `bun run test:e2e` | Flujos en el navegador, incluida la impresión simulada |
-| `bun run db:check` | Consistencia de las migraciones de Drizzle |
-
-Si Playwright no encuentra un navegador compatible, ejecuta `bunx --bun playwright install chromium` o define `PLAYWRIGHT_BROWSER_PATH` con la ruta del ejecutable.

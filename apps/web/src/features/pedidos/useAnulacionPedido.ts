@@ -1,7 +1,7 @@
 import type { CantidadAnulada, LineaCuenta } from "@mesa-pos/contracts";
 import { useCallback, useRef, useState } from "react";
-import { api, ErrorApi, type Usuario } from "../../api/cliente";
-import { manejarErrorNoAutorizado } from "../salon/useConsultasSalon";
+import { api, ErrorApi, type Usuario } from "@/api/cliente";
+import { manejarErrorNoAutorizado } from "@/features/salon/useConsultasSalon";
 
 export type AnulacionObjetivo = {
   pedidoId: string;

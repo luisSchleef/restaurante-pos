@@ -7,11 +7,11 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
-import { Icono } from "../../../shared/componentes";
+import { Icono } from "@/shared/componentes";
 import type {
   PantallaHistorial,
   TabHistorial,
-} from "../../../shared/lib/historialMovil";
+} from "@/shared/lib/historialMovil";
 
 export function BarraInferiorMovil({
   pantalla,

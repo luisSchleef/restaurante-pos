@@ -1,13 +1,8 @@
 import path from "node:path";
-import { elegirNavegador } from "./navegador-e2e";
-import type { Subprocess } from "bun";
 import {
   construirEntornoAislado,
-  detenerProceso,
-  esErrorInterrupcion,
-  iniciarPostgresTemporal,
+  ejecutarConPostgresTemporal,
   reservarPuertoLoopback,
-  type InstanciaPostgresTemporal,
 } from "./postgres-temporal";
 
 const RAIZ_REPO = path.resolve(import.meta.dir, "..");
@@ -28,6 +23,7 @@ export function construirEntornoE2e(
       E2E_ADMIN_USER: "admin",
       E2E_ADMIN_PASSWORD: "admin1234",
       E2E_MESERO_PIN: "1111",
+      PLAYWRIGHT_BROWSER_PATH: baseEnv.PLAYWRIGHT_BROWSER_PATH?.trim() ?? "",
       TZ: "America/Santiago",
       TZ_LOCAL: "America/Santiago",
     },
@@ -36,70 +32,28 @@ export function construirEntornoE2e(
 }
 
 async function ejecutarE2e(argsExtra: string[]): Promise<number> {
-  const controlador = new AbortController();
-  let interrumpido = false;
-  let pg: InstanciaPostgresTemporal | null = null;
-  let hijo: Subprocess | null = null;
+  const puertoApi = await reservarPuertoLoopback();
 
-  const solicitarCierre = () => {
-    interrumpido = true;
-    controlador.abort();
-    if (hijo) {
-      void detenerProceso(hijo);
-    }
-  };
-
-  for (const senal of ["SIGINT", "SIGTERM"] as const) {
-    process.on(senal, solicitarCierre);
-  }
-
-  try {
-    const { chromium } = await import("@playwright/test");
-    const navegador = await elegirNavegador(async (executablePath) => {
-      const browser = await chromium.launch({ executablePath, timeout: 10000 });
-      await browser.close();
-    });
-    console.log("Navegador E2E:", navegador ?? "Chromium de Playwright");
-    const puertoApi = await reservarPuertoLoopback();
-    pg = await iniciarPostgresTemporal({
+  return ejecutarConPostgresTemporal(
+    {
       prefijo: "e2e",
       baseDatos: "mesa_pos_e2e_test",
       usuario: "mesa_pos_e2e",
       clave: "mesa_pos_e2e",
-      signal: controlador.signal,
-    });
-
-    const envE2e = construirEntornoE2e(pg.url, puertoApi, process.env);
-
-    envE2e.PLAYWRIGHT_BROWSER_PATH = navegador ?? "";
-    hijo = Bun.spawn(["bunx", "--bun", "playwright", "test", ...argsExtra], {
-      cwd: RAIZ_REPO,
-      env: envE2e,
-      stdin: "inherit",
-      stdout: "inherit",
-      stderr: "inherit",
-    });
-
-    const codigo = await hijo.exited;
-    if (interrumpido) return 130;
-    return codigo;
-  } catch (err) {
-    if (interrumpido || esErrorInterrupcion(err)) {
-      return 130;
-    }
-    console.error(err instanceof Error ? err.message : String(err));
-    return 1;
-  } finally {
-    if (hijo) {
-      await detenerProceso(hijo);
-    }
-    if (pg) {
-      await pg.detener();
-    }
-    for (const senal of ["SIGINT", "SIGTERM"] as const) {
-      process.off(senal, solicitarCierre);
-    }
-  }
+    },
+    (pg) => {
+      const env = construirEntornoE2e(pg.url, puertoApi, process.env);
+      console.log(
+        "Navegador E2E:",
+        env.PLAYWRIGHT_BROWSER_PATH || "Chromium de Playwright",
+      );
+      return {
+        cmd: ["bunx", "--bun", "playwright", "test", ...argsExtra],
+        cwd: RAIZ_REPO,
+        env,
+      };
+    },
+  );
 }
 
 if (import.meta.main) {

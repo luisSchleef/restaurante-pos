@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./credenciales": "./src/credenciales.ts",
     "./auth": "./src/auth.ts",
     "./salon": "./src/salon.ts",
     "./pedidos": "./src/pedidos.ts",

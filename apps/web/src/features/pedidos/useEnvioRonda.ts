@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from "react";
-import { api, ErrorApi, type MesaSalon } from "../../api/cliente";
+import { api, ErrorApi, type MesaSalon } from "@/api/cliente";
 import {
   generarClave,
   guardarBorrador,
   limpiarBorrador,
-} from "../../shared/lib/borradores";
-import { manejarErrorNoAutorizado } from "../salon/useConsultasSalon";
+} from "@/shared/lib/borradores";
+import { manejarErrorNoAutorizado } from "@/features/salon/useConsultasSalon";
 import type { usePedido } from "./usePedido";
 
 export type EstadoPedido = ReturnType<typeof usePedido>;

@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { construirEntornoAislado } from "./scripts/postgres-temporal";
 
 const PUERTO_API = Number(process.env.E2E_PORT || 27301);
 const BASE_URL = process.env.E2E_BASE_URL || `http://127.0.0.1:${PUERTO_API}`;
@@ -8,6 +9,7 @@ const DATABASE_URL =
 const TZ_LOCAL = process.env.E2E_TZ_LOCAL || "America/Santiago";
 const IMPRESORA_TOKEN =
   process.env.E2E_IMPRESORA_TOKEN || "e2e-impresora-token";
+const BROWSER_PATH = process.env.PLAYWRIGHT_BROWSER_PATH?.trim() || undefined;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -24,7 +26,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     launchOptions: {
-      executablePath: process.env.PLAYWRIGHT_BROWSER_PATH || undefined,
+      executablePath: BROWSER_PATH,
     },
   },
   webServer: {
@@ -33,40 +35,22 @@ export default defineConfig({
     url: `${BASE_URL}/api/salud`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: {
-      ...process.env,
+    env: construirEntornoAislado({
       NODE_ENV: "development",
       HOST: "127.0.0.1",
       PORT: String(PUERTO_API),
       DATABASE_URL,
-      TEST_DATABASE_URL: "",
-      POSTGRES_DB: "",
-      POSTGRES_USER: "",
-      POSTGRES_PASSWORD: "",
-      POSTGRES_PORT: "",
-      PGHOST: "",
-      PGPORT: "",
-      PGDATABASE: "",
-      PGUSER: "",
-      PGPASSWORD: "",
       COOKIE_SECURE: "false",
       TRUST_PROXY: "false",
-      ALLOWED_ORIGINS: "",
-      PIN_PEPPER: "",
       TZ: TZ_LOCAL,
       TZ_LOCAL,
       IMPRESORA_TOKEN,
       IMPRESORA_PERMITIR_LOOPBACK: "true",
-      SEED_IMPRESORA_HOST: "",
-      SEED_IMPRESORA_PUERTO: "",
-      SEED_IMPRESORA_PAPEL: "",
       WEB_DIST_DIR: "apps/web/dist",
       SEED_NOMBRE_RESTAURANTE: "Mesa POS E2E",
       SEED_ADMIN_USER: process.env.E2E_ADMIN_USER || "admin",
-      SEED_ADMIN_NOMBRE: "",
       SEED_ADMIN_PASSWORD: process.env.E2E_ADMIN_PASSWORD || "admin1234",
-      SEED_MESERO_NOMBRE: "",
       SEED_MESERO_PIN: process.env.E2E_MESERO_PIN || "1111",
-    },
+    }),
   },
 });

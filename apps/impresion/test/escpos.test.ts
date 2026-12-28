@@ -159,6 +159,13 @@ describe("Formato ESC/POS, configuración y transporte TCP", () => {
 
     expect(() => leerConfigServicio({})).toThrow(/IMPRESORA_TOKEN/);
 
+    expect(() =>
+      leerConfigServicio({
+        NODE_ENV: "production",
+        IMPRESORA_TOKEN: "impresion_dev_token",
+      }),
+    ).toThrow("desarrollo");
+
     const cfg = leerConfigServicio({
       API_URL: "http://127.0.0.1:3001///",
       IMPRESORA_TOKEN: "secreto-local",
