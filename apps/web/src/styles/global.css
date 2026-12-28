@@ -1,0 +1,41 @@
+@import "./font.css";
+@import "../shared/componentes/reactbits/reactbits.css";
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: light;
+  --ink: #14263b;
+  --hot: #ff633a;
+  --mint: #bde6d7;
+  --cream: #fff8eb;
+  --white: #fffdf8;
+  --line: #ded8cc;
+  --muted: #536170;
+  --hot-text: #201b1a;
+  --warning: #a62d18;
+  --cancel: #9d2a15;
+  --surface-soft: #f4efe4;
+  --surface-warm: #fffaf0;
+  --surface-frame: #e6e9e7;
+  --border-dashed: #c3bcb0;
+  --divider-hair: #14263b33;
+  --shadow-frame: 0 14px 54px #14263b24;
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: var(--border-dashed) transparent;
+}
+
+body {
+  background-color: var(--cream);
+}
+
+button {
+  touch-action: manipulation;
+}
+
+::selection {
+  background: var(--mint);
+  color: var(--ink);
+}

@@ -1,0 +1,68 @@
+name: mesa-pos
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mesa_pos}
+      POSTGRES_USER: ${POSTGRES_USER:-mesa_pos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - mesa-pos-data:/var/lib/postgresql/data
+    healthcheck:
+      test: 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  app:
+    image: ${APP_IMAGE:-mesa-pos:latest}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${HOST_PORT:-8096}:3001"
+    environment:
+      - TZ=${TZ_LOCAL:-America/Santiago}
+      - TZ_LOCAL
+      - IMPRESORA_TOKEN
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-mesa_pos}:${POSTGRES_PASSWORD:-}@db:5432/${POSTGRES_DB:-mesa_pos}
+      - PIN_PEPPER
+      - TRUST_PROXY
+      - ALLOWED_ORIGINS
+      - SEED_NOMBRE_RESTAURANTE
+      - SEED_ADMIN_USER
+      - SEED_ADMIN_NOMBRE
+      - SEED_ADMIN_PASSWORD
+      - SEED_MESERO_NOMBRE
+      - SEED_MESERO_PIN
+    healthcheck:
+      test: "wget -qO- http://127.0.0.1:3001/api/salud >/dev/null"
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  impresion:
+    image: ${APP_IMAGE:-mesa-pos:latest}
+    build: .
+    restart: unless-stopped
+    profiles: ["impresion"]
+    depends_on:
+      app:
+        condition: service_healthy
+        required: false
+    command: ["bun", "apps/impresion/src/index.ts"]
+    environment:
+      - TZ=${TZ_LOCAL:-America/Santiago}
+      - TZ_LOCAL
+      - IMPRESORA_TOKEN
+      - API_URL=${IMPRESION_API_URL:-http://app:3001}
+      - IMPRESION_INTERVALO_MS
+
+volumes:
+  mesa-pos-data:

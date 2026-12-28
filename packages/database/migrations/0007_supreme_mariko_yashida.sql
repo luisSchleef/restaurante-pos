@@ -1,0 +1,2 @@
+ALTER TABLE "usuarios" ADD COLUMN "pin_indice" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "usuarios_pin_indice_unico" ON "usuarios" USING btree ("pin_indice") WHERE "usuarios"."pin_indice" IS NOT NULL;

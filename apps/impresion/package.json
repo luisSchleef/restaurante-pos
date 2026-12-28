@@ -1,0 +1,8 @@
+{
+  "name": "@mesa-pos/impresion",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@mesa-pos/contracts": "workspace:*"
+  }
+}

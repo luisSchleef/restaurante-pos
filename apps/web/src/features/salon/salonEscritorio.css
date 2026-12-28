@@ -1,0 +1,84 @@
+.salon-admin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 32vw, 480px);
+  gap: var(--mantine-spacing-lg);
+  height: calc(
+    100dvh -
+    var(--app-shell-header-height) -
+    2 *
+    var(--app-shell-padding)
+  );
+  min-height: 480px;
+}
+
+.salon-mesas {
+  overflow: auto;
+  padding: 4px;
+}
+
+.salon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 202px), 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+
+.salon-grid .tarjeta-mesa {
+  gap: 8px;
+  font-size: var(--mantine-font-size-sm);
+  padding: 16px;
+  min-height: 134px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: box-shadow 150ms ease;
+}
+
+.salon-grid .tarjeta-numero {
+  font-size: 39px;
+}
+
+.salon-grid .tarjeta-mesa:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.salon-grid .tarjeta-mesa[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.salon-detalle {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+
+.salon-detalle > * {
+  flex-shrink: 0;
+}
+
+.salon-detalle .salon-pedidos {
+  flex: 1 1 auto;
+  overflow: auto;
+  background: var(--surface-warm);
+  padding: var(--mantine-spacing-md);
+}
+
+@media (max-width: 61.999em) {
+  .salon-admin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .salon-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(45%, 180px), 1fr));
+    gap: 8px;
+  }
+
+  .salon-grid .tarjeta-mesa {
+    padding: 12px;
+  }
+
+  .salon-admin[data-detalle="false"] .salon-detalle,
+  .salon-admin[data-detalle="true"] .salon-mesas {
+    display: none;
+  }
+}

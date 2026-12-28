@@ -1,0 +1,14 @@
+{
+  "name": "@mesa-pos/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth": "./src/auth.ts",
+    "./salon": "./src/salon.ts",
+    "./pedidos": "./src/pedidos.ts",
+    "./ventas": "./src/ventas.ts",
+    "./impresion": "./src/impresion.ts",
+    "./gestion": "./src/gestion.ts"
+  }
+}

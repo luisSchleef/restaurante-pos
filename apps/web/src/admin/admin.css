@@ -1,0 +1,137 @@
+.tabla-admin {
+  overflow-wrap: anywhere;
+}
+
+.tabla-ventas tbody tr.venta-fila {
+  cursor: pointer;
+}
+
+.tabla-ventas tbody tr.venta-fila[data-abierta] {
+  background-color: var(--surface-warm);
+}
+
+.tabla-ventas tbody tr.venta-detalle-fila,
+.tabla-ventas tbody tr.venta-detalle-fila:hover {
+  background-color: transparent;
+}
+
+.tabla-ventas tbody tr.venta-detalle-fila:not([data-abierta]) {
+  border-bottom: 0;
+}
+
+.tabla-ventas td.venta-detalle-celda {
+  padding: 0;
+}
+
+.venta-detalle-contenido {
+  background: var(--surface-warm);
+  border-top: 1px dashed var(--line);
+}
+
+.venta-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--ink);
+  transition: background-color 120ms ease;
+}
+
+.venta-toggle-btn:hover {
+  background-color: var(--surface-soft);
+}
+
+.venta-toggle-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.venta-chevron {
+  display: inline-flex;
+  transition: transform 180ms ease;
+}
+
+.venta-chevron[data-abierta] {
+  transform: rotate(180deg);
+}
+
+.venta-toggle-texto {
+  display: none;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venta-chevron {
+    transition: none;
+  }
+}
+
+@media (max-width: 47.999em) {
+  .tabla-admin thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabla-admin tbody,
+  .tabla-admin tr {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla-admin tbody tr {
+    padding: var(--mantine-spacing-sm);
+  }
+
+  .tabla-admin td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: right;
+    padding: 5px 0;
+    gap: 12px;
+  }
+
+  .tabla-admin td[data-label]:not([data-label="Acciones"])::before {
+    content: attr(data-label);
+    flex: none;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .tabla-admin td[data-label="Acciones"] {
+    justify-content: end;
+  }
+
+  .tabla-ventas tbody tr.venta-detalle-fila {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .tabla-ventas tbody tr.venta-detalle-fila > td.venta-detalle-celda {
+    display: block;
+    padding: 0;
+    text-align: left;
+  }
+
+  .tabla-ventas td.venta-toggle-celda {
+    justify-content: flex-end;
+    padding-top: 8px;
+  }
+
+  .venta-toggle-btn {
+    min-height: 48px;
+    padding: 0 12px;
+  }
+
+  .venta-toggle-texto {
+    display: inline;
+  }
+}

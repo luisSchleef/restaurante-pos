@@ -1,0 +1,6 @@
+# Plantilla de Caddy para exponer la PWA con HTTPS automático y soporte nativo de WebSockets (/ws).
+# Copiar a /etc/caddy/Caddyfile y reemplazar el dominio.
+
+mesa.tudominio.com {
+    reverse_proxy 127.0.0.1:8096
+}

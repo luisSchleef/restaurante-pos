@@ -1,0 +1,137 @@
+.mesero-app {
+  --mesero-gap: 10px;
+  --mesero-margen: 16px;
+  width: min(100%, 480px);
+  height: 100dvh;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 600px) {
+  .mesero-app {
+    max-width: 410px;
+    height: min(844px, calc(100dvh - 28px));
+    border-radius: var(--mantine-radius-lg);
+    box-shadow: var(--shadow-frame);
+  }
+}
+
+.mesero-header {
+  padding: calc(12px + env(safe-area-inset-top, 0px)) var(--mesero-margen) 12px;
+}
+
+.mesero-campana svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.mesero-tab {
+  min-height: 56px;
+  color: var(--cream);
+  border-radius: var(--mantine-radius-md);
+}
+
+.mesero-tab[aria-current="page"] {
+  color: var(--ink);
+  background: var(--cream);
+}
+
+.mesero-header button:focus-visible,
+.mesero-tab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.mesero-header h1:focus {
+  outline: none;
+}
+
+.mesero-header h1:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.mesero-contenido {
+  min-height: 0;
+  padding: 0 var(--mesero-margen) 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.mesero-lista {
+  padding-top: var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-sm);
+}
+
+.mesero-resumen {
+  min-height: clamp(50px, 7dvh, 60px);
+  font-size: clamp(13px, 3.55vw, 14px);
+  font-weight: 600;
+}
+
+.mesero-resumen .rb-counter {
+  font-weight: 700;
+  font-size: 1.35em;
+}
+
+.mesero-app .tarjeta-mesa {
+  min-height: clamp(95px, 13dvh, 111px);
+  font-size: 13px;
+  padding: var(--mantine-spacing-xs);
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mesero-app .tarjeta-mesa:hover,
+.mesero-app .tarjeta-mesa:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.mesero-app .tarjeta-mesa svg,
+.mesero-app .mantine-Badge-root svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+
+.mesero-app .tarjeta-numero {
+  font-size: 46px;
+}
+
+.mesero-pie {
+  padding: 10px var(--mesero-margen)
+    calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+}
+
+.mesero-aviso {
+  position: absolute;
+  inset-inline: var(--mesero-margen);
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  pointer-events: none;
+}
+
+@media (max-width: 378px) {
+  .mesero-app {
+    --mesero-margen: 12px;
+    --mesero-gap: 8px;
+  }
+
+  .mesero-app .tarjeta-numero {
+    font-size: 39px;
+  }
+
+  .admin-tabs-movil {
+    grid-template-columns: 1fr 1.35fr 1.25fr 1fr;
+  }
+}
+
+@media (max-width: 342px) {
+  .mesero-app .tarjeta-numero {
+    font-size: 32px;
+  }
+}

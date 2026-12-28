@@ -1,0 +1,1 @@
+ALTER TABLE "comandas" ADD COLUMN "es_copia" boolean DEFAULT false NOT NULL;

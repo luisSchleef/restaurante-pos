@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["bun"],
+    "noUncheckedIndexedAccess": true
+  },
+  "include": [
+    "apps/api/**/*.ts",
+    "apps/impresion/**/*.ts",
+    "packages/contracts/**/*.ts",
+    "packages/database/**/*.ts",
+    "scripts/**/*.ts"
+  ]
+}

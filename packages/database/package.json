@@ -1,0 +1,26 @@
+{
+  "name": "@mesa-pos/database",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./orm": "./src/orm.ts",
+    "./test-db": "./src/test-db.ts"
+  },
+  "scripts": {
+    "generate": "drizzle-kit generate",
+    "check": "drizzle-kit check",
+    "migrate": "bun src/migrate.ts",
+    "seed": "bun src/seed.ts",
+    "test:create": "bun src/crear-test-db.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.5",
+    "drizzle-kit": "0.31.11"
+  }
+}
