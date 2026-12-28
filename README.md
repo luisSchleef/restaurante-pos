@@ -16,7 +16,6 @@ Abre una terminal en una carpeta vacía y ejecuta el siguiente comando. No neces
 curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | docker compose -f - up -d
 ```
 
-Cuando la demo esté en marcha, copia la dirección en el navegador del equipo donde ejecutaste Docker.
 
 | Vista | Dirección local | Acceso |
 | --- | --- | --- |
@@ -46,8 +45,6 @@ Por defecto, la demo solo acepta conexiones desde el propio equipo. Para abrirla
 ```sh
 curl -fsSL https://raw.githubusercontent.com/luisSchleef/restaurante-pos/main/compose.demo.yml | DEMO_BIND_HOST=192.168.1.50 docker compose -f - up -d
 ```
-
-> Usa la demo solo en una red de confianza. Las credenciales son públicas y la conexión HTTP no está cifrada. Nunca la expongas a internet.
 
 Si un puerto está ocupado, añade `DEMO_PORT=18096` para la web o `DEMO_SIMULADOR_PORT=19180` para el visor justo antes de `docker compose`.
 
