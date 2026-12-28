@@ -9,8 +9,6 @@ Mesa POS es un punto de venta para restaurantes pequeños. Los meseros toman ped
 
 ## Demostración rápida
 
-Solo necesitas Docker Compose. No hace falta crear `.env` ni instalar Bun, Node o PostgreSQL en el equipo.
-
 ```sh
 git clone https://github.com/luisSchleef/restaurante-pos.git
 cd restaurante-pos
