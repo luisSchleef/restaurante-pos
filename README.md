@@ -34,15 +34,6 @@ Abre Mesero y Administración en navegadores distintos o usa una ventana privada
 
 El mesero puede anular productos o rondas pendientes de entrega. Si la comanda ya se imprimió, cocina recibe un ticket de anulación. Mesa POS registra el pago en una sola operación. El cobro con tarjeta se realiza en un terminal externo.
 
-<details>
-<summary>Ver capturas de Administración y Mesero</summary>
-
-<img width="1280" height="890" alt="Vista del salón en Administración" src="https://github.com/user-attachments/assets/d5a78bbe-52bd-4217-a9b5-804ec221d4d4" />
-
-<img width="1280" height="890" alt="Vista de Mesero" src="https://github.com/user-attachments/assets/52615c12-3c77-4ad7-b710-8bf2d3f42bf6" />
-
-</details>
-
 ### Parada y reinicio limpio
 
 **Cada inicio parte limpio.** Tanto PostgreSQL como el historial del visor usan memoria temporal (`tmpfs`). Pulsa `Ctrl+C` para detener los servicios y descartar los datos; el siguiente `docker compose -f compose.demo.yml up` recrea la base de datos y los datos de ejemplo desde cero. Para eliminar también los contenedores detenidos y la red temporal, ejecuta `docker compose -f compose.demo.yml down`.
