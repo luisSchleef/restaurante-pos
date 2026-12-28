@@ -90,7 +90,7 @@ Si Playwright no tiene Chromium instalado, ejecuta `bunx --bun playwright instal
 En un servidor Linux amd64 con Docker Compose, elige una [versión estable](https://github.com/luisSchleef/restaurante-pos/releases) y descarga su configuración en una carpeta vacía.
 
 ```sh
-VERSION=v1.0.1
+VERSION=v1.1.0
 curl -fsSLO "https://raw.githubusercontent.com/luisSchleef/restaurante-pos/$VERSION/compose.yml"
 curl -fsSLO "https://raw.githubusercontent.com/luisSchleef/restaurante-pos/$VERSION/.env.example"
 cp -n .env.example .env
@@ -99,7 +99,7 @@ chmod 600 .env
 
 Completa el `.env` del servidor antes del primer arranque. Usa secretos propios de producción y deja los ajustes de desarrollo local con sus valores predeterminados.
 
-- Define `APP_IMAGE=ghcr.io/luisschleef/mesa-pos:v1.0.1` con la misma etiqueta que usaste en `VERSION`. Sustituye la línea de ejemplo si indica otra versión.
+- Define `APP_IMAGE=ghcr.io/luisschleef/mesa-pos:v1.1.0` con la misma etiqueta que usaste en `VERSION`. Sustituye la línea de ejemplo si indica otra versión.
 - Ejecuta `openssl rand -hex 24` tres veces. Usa un valor distinto para `POSTGRES_PASSWORD`, `IMPRESORA_TOKEN` y `PIN_PEPPER`. La API requiere el token incluso sin impresora.
 - Define el origen público en `ALLOWED_ORIGINS`, por ejemplo `https://mesa.tudominio.com`.
 - Elige una contraseña de administración (`SEED_ADMIN_PASSWORD`) y un PIN de cuatro dígitos para el primer mesero (`SEED_MESERO_PIN`). Solo se usan al crear las cuentas.
