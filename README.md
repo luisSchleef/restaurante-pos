@@ -54,8 +54,6 @@ En desarrollo solo se imprime en el simulador. Para cambiar el puerto de la web 
 | `bun run db:seed` | Crea las cuentas iniciales que falten y sincroniza el simulador. Solo añade mesas y productos en la primera inicialización |
 | `bun run build` | Compila la aplicación web |
 
-Solo puede ejecutarse un `bun run dev` por equipo. Para migrar o cargar datos manualmente, cierra `dev` e inicia PostgreSQL con `bun run db:up`.
-
 ### Pruebas
 
 | Comando | Qué comprueba |
