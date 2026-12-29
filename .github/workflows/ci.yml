@@ -41,7 +41,7 @@ jobs:
 
   docker:
     name: Docker y Compose
-    if: github.event_name != 'release'
+    if: github.event_name != 'release' || github.repository != 'luisSchleef/restaurante-pos'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +50,7 @@ jobs:
 
   publish:
     name: Publicar imagen en GHCR
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' && github.repository == 'luisSchleef/restaurante-pos'
     needs: [check, e2e]
     runs-on: ubuntu-latest
     permissions:

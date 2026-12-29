@@ -30,7 +30,7 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=prod-deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=prod-deps /app/apps/impresion/node_modules ./apps/impresion/node_modules
 COPY --from=prod-deps /app/packages/database/node_modules ./packages/database/node_modules
-COPY package.json bunfig.toml tsconfig.json ./
+COPY package.json bunfig.toml tsconfig.json LICENSE ./
 COPY packages/contracts ./packages/contracts
 COPY packages/database ./packages/database
 COPY apps/api ./apps/api

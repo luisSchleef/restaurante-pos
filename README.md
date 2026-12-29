@@ -67,7 +67,7 @@ En desarrollo solo se imprime en el simulador. Para cambiar el puerto de la web 
 En un servidor Linux amd64 con Docker Compose, elige una [versión estable](https://github.com/luisSchleef/restaurante-pos/releases) y descarga su configuración en una carpeta vacía.
 
 ```sh
-VERSION=v1.1.1
+VERSION=v1.1.2
 curl -fsSLO "https://raw.githubusercontent.com/luisSchleef/restaurante-pos/$VERSION/compose.yml"
 curl -fsSLO "https://raw.githubusercontent.com/luisSchleef/restaurante-pos/$VERSION/.env.example"
 cp -n .env.example .env
@@ -76,7 +76,7 @@ chmod 600 .env
 
 Antes del primer arranque, completa `.env`.
 
-- Define `APP_IMAGE=ghcr.io/luisschleef/mesa-pos:v1.1.1` y el origen HTTPS en `ALLOWED_ORIGINS`.
+- Define `APP_IMAGE=ghcr.io/luisschleef/mesa-pos:v1.1.2` y el origen HTTPS en `ALLOWED_ORIGINS`.
 - Genera un valor distinto con `openssl rand -hex 24` para `POSTGRES_PASSWORD`, `IMPRESORA_TOKEN` y `PIN_PEPPER`.
 - Elige una contraseña para `SEED_ADMIN_PASSWORD` y un PIN de cuatro dígitos para `SEED_MESERO_PIN`. Evita los valores de desarrollo.
 
